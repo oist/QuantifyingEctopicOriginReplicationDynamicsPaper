@@ -1,0 +1,413 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+# Setup
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+library(tidyverse)
+library(ggpubr)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_blank(),
+    strip.text = element_text(size=8),
+    legend.position = "bottom",
+    legend.box.spacing = unit(5, "pt")
+  )
+)
+
+options(scipen=0)
+```
+
+# Samples
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+RESULTS.DIR <- "../data/results"
+META.DIR <- "../data/meta"
+
+# Mapping of strains to their origins of replication
+STRAIN.ORIGINS <- c(
+  `MG1655`="oriC",
+  `RCe504`="oriC,oriZ", `RCe567`="oriC,oriZ",
+  `JD1181`="oriC,oriX", `JD1203`="oriC,oriX")
+
+STRAIN.LABEL <- c(
+  `MG1655`="WT",
+  `RCe504`="+oriZ", `RCe567`="+oriZ -tus",
+  `JD1181`="+oriX", `JD1203`="+oriX -tus")
+
+# List of strain, temperature and replicate combinations we have data for
+SAMPLES <- expand.grid(
+    dataset="LB_2023",
+    medium="LB",
+    strain=c("MG1655", "RCe504", "RCe567", "JD1181", "JD1203"),
+    temperature=c(17, 37),
+    rep=c(1,2,3),
+    velogp=c("m1-0.1", "se-0.1")) |>
+  mutate(
+    sample_idx=1:n(),
+    origin=STRAIN.ORIGINS[strain],
+    genotype=STRAIN.LABEL[strain]) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
+    pattern <- paste0("T", group$temperature, "_DNA_",
+                      group$strain, "_R", group$rep, ".*") #"_Exp_[^.]*\\..*")
+    files <- list.files(path=dataset.dir, pattern=pattern, include.dirs=FALSE, full.names=FALSE)
+    sample <- if (length(files) > 0)
+      gsub("^(.*_Exp_[^.]*)\\..*$", "\\1", files[[1]])
+    else 
+      NA
+    abd_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".abd.gz")
+    vt_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".vt.gz")
+    vx_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".vx.gz")
+    group |> mutate(
+      sample=sample,
+      abd_file=if (file.exists(abd_file)) abd_file else NA,
+      vt_file=if (file.exists(vt_file)) vt_file else NA,
+      vx_file=if (file.exists(vx_file)) vx_file else NA
+    )
+  }) |>
+  group_by(dataset) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(META.DIR, "/", key$dataset)
+    gr.path <- paste0(dataset.dir, "/growthrates.tab")
+    if (!file.exists(gr.path))
+      return(group)
+    gr.tab <- group |>
+      left_join(read_tsv(gr.path, col_names=c("sample", "growthrate"), show_col_types=FALSE),
+                join_by(sample))
+  }) |>
+  ungroup() |>
+  mutate(doublingtime = log(2) * 3600 / growthrate)
+```
+
+# DNA abundance
+
+## Load data
+
+```{r include=FALSE}
+# Load abundance data
+ABUNDANCE <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$abd_file, show_col_types = FALSE))
+  }) |>
+  group_by(sample_idx) |>
+  mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs))
+```
+
+## Abundance plots
+
+```{r echo=FALSE, fig.height=2, fig.width=6, warning=FALSE}
+p.abd <- ABUNDANCE |>
+  filter(velogp=="m1-0.1") |>
+ggplot() +
+  facet_wrap(vars(paste0(genotype, " (", medium, ")"))) +
+  geom_point(aes(x=pos/1e6, y=p_obs, group=sample, shape="data"), color="grey", size=0.2) +
+  geom_line(aes(x=pos/1e6, y=p_pred, color=paste0(temperature, "°C"), group=sample, linetype="model")) +
+  lims(y=c(0.20, 1.05)) +
+  labs(x="genomic location (x) [Mbb]", y="obs. P(x)", color="temperature", shape="", linetype="", color="") +
+  scale_shape_manual(breaks=c("data"), values=c(4)) +
+  guides(shape=guide_legend(override.aes=list(alpha=1.0, size=1.0))) +
+  theme(legend.position = c(0.8, 0.2),
+        legend.margin = margin(0,0,0,0),legend.spacing.y=unit(0, "pt"),
+        legend.box.margin = margin(5, 0, 0, 0, unit="pt"),
+        legend.box = "vertical",
+        legend.title = element_blank(),
+        legend.spacing = unit(0, "pt"),
+        legend.key.spacing.y = unit(0, "pt"),
+        legend.key.height = unit(10, "pt"))
+ggsave("../plots/fig2-abd.pdf", width=6, height=2)
+p.abd
+```
+
+# Replisome velocity
+
+## Load data
+
+```{r include=FALSE}
+VT.full <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$vt_file, show_col_types = FALSE))
+  }) |>
+  mutate(
+    v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
+    active.siblings=rowSums(across(matches("^ori[CXZ][+-]$"), ~ if_else(!is.na(.x), .x==1, 0))),
+    replicationtime=max(t[active.siblings > 0]),
+    event=case_when(t == 0                            ~ "initiation",
+                    diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
+                    t == replicationtime              ~ "termination",
+                    diff(c(active.siblings, 0)) == -2 ~ "1st merge",
+                    .default = NA),
+  ) |>
+  group_by(sample_idx) |>
+  mutate(i_t=(1:n())[order(t)]) |>
+  ungroup()
+
+VT <- VT.full |>
+  filter(velogp == "m1-0.1")
+```
+
+## Initiation, merging and termination events
+
+```{r}
+VT.siblingevents <- VT |>
+  filter(!is.na(event)) |>
+  select(sample_idx, sample, temperature, medium, strain, genotype, origin, rep, velogp,
+         growthrate, doublingtime, replicationtime, t, v0, vt, vt_stderr, event, active.siblings)
+
+VT.cycle.events <- VT.siblingevents |>
+  cross_join(tibble(generation=c(-1, 0, 1))) |>
+  mutate(t=t + doublingtime * generation) |>
+  filter(t >= 0.0, t <= replicationtime)
+
+VT.cycle.events.median <- VT.cycle.events |> 
+  group_by(temperature, medium, strain, genotype, origin, velogp, active.siblings, generation, event) |>
+  summarise(t.rel=median(t/doublingtime),
+            doublingtime=median(doublingtime),
+            .groups = "drop") |>
+  mutate(t=t.rel * doublingtime)
+```
+
+## Show origin firing delays
+
+```{r}
+VT.siblingevents |>
+  filter(event == "2nd initiation") |>
+  group_by(temperature, strain, genotype) |>
+  summarise(`2$^\\text{nd}$ initiation`=paste0(signif(mean(t), 3), " $\\pm$ ", signif(sd(t), 3)),
+            .groups = "drop") |>
+  mutate(temperature=paste0(temperature, "$^\\circ$C")) |>
+  knitr::kable()
+```
+
+
+## Plot $v(t)$
+
+```{r echo=FALSE, fig.height=2.5, fig.width=6}
+p.vt <- VT |>
+  filter(active.siblings > 0) |>
+ ggplot() +
+  facet_grid(cols=vars(paste0(temperature, "°C")), rows=vars(genotype), scales="free", axes="all_y") +
+  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
+  geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
+  geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  scale_y_log10(limits=c(0.35, 2.3)) +
+  labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
+  geom_point(
+    data=VT.cycle.events.median |>
+      mutate(generation=recode_values(generation,
+                                      -1 ~ "previous gen.",
+                                      0 ~ "current gen.",
+                                      1 ~ "next gen.")),
+    aes(x=t/doublingtime, y=0.5, shape=event, color=generation), size=1.5) +
+  scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
+                     values=c(19, 1, 17, 15)) +
+  scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
+                     values=c('red4', 'olivedrab', 'cornflowerblue')) +
+  theme(legend.position = "right")
+ggsave("../plots/fig2-vt.pdf", p.vt, width=6, height=2.5)
+p.vt
+```
+
+## Transform $v(t)$ into cell-cycle profile
+
+```{r}
+VT.cycle <- VT |>
+  group_by(sample_idx, sample, temperature, medium, strain, genotype, origin, rep,
+           velogp, growthrate, doublingtime, replicationtime, v0) |>
+  group_modify(function (group, key) {
+    dt <- median(diff(group$t))
+    I <- max(group$i_t)
+    group |>
+      cross_join(tibble(generation=c(-1, 0, 1))) |>
+      mutate(i_t = i_t + round((key$doublingtime * generation) / dt),
+             t = t + key$doublingtime * generation) |>
+      filter(i_t >= 1, i_t <= I) |>
+      group_by(i_t) |>
+      summarise(t=mean(t),
+                replisome.factor=case_when(key$temperature == 37 ~ 2, .default = 1),
+                vt=mean(vt),
+                v.tot=sum(v.tot * replisome.factor * 2**generation, na.rm=TRUE),
+                active.replisomes=sum(active.siblings * replisome.factor * 2 **generation, na.rm=TRUE)) |>
+      filter(t >= 0, t <= key$doublingtime)
+  })
+```
+
+## Plot no. of replisomes and $v_\text{tot}(t)$ over cell-cycle
+
+```{r echo=FALSE, fig.height=2.5, fig.width=6}
+p.nrep <- VT.cycle |>
+ggplot() +
+  facet_grid(cols=vars(paste(temperature, "°C")), rows=vars(genotype), scales="free") +
+  geom_line(aes(x=t/doublingtime, y=active.replisomes, group=sample_idx)) +
+  labs(y="active replisomes", x=expression("time "*(t/`T`)), color="", shape="") +
+  lims(x=c(0, 1)) +
+  scale_y_continuous(limits=c(0, 12), breaks=c(0, 4, 8, 12), minor_breaks = c(2, 6, 10),
+                     expand = expansion(add=c(1.5, 1.5))) +
+  geom_point(
+    data=VT.cycle.events |>
+      filter(t < doublingtime) |>
+      mutate(generation=recode_values(generation,
+                                      -1 ~ "previous gen.",
+                                      0 ~ "current gen.",
+                                      1 ~ "next gen.")),
+    aes(x=t/doublingtime, y=0, shape=event, color=generation), size=1.5) +
+  scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
+                     values=c(19, 1, 17, 15)) +
+  scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
+                     values=c('red4', 'olivedrab', 'cornflowerblue')) +
+  theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"),
+        legend.position="right")
+ggsave("../plots/fig2-nrep.pdf", p.nrep, width=6, height=2.5)
+p.nrep
+```
+
+```{r echo=FALSE, fig.height=2.5, fig.width=6}
+p.vtot <- VT.cycle |>
+ggplot() +
+  facet_grid(cols=vars(paste(temperature, "°C")), rows=vars(genotype), scales="free") +
+  geom_line(aes(x=t/doublingtime, y=v.tot/v0, group=sample_idx)) +
+  labs(y=expression(v["tot"](t)/v[0]), x=expression("time "*(t/`T`)), color="", shape="") +
+  lims(x=c(0, 1)) +
+  scale_y_continuous(expand=expansion(add=c(1.5,0))) +
+  geom_point(
+    data=VT.cycle.events.median |>
+      filter(t < doublingtime) |>
+      mutate(generation=recode_values(generation,
+                                      -1 ~ "previous gen.",
+                                       0 ~ "current gen.",
+                                      +1 ~ "next gen.")),
+    aes(x=t/doublingtime, y=0, shape=event, color=generation), size=1.5) +
+  scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
+                     values=c(19, 1, 17, 15)) +
+  scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
+                     values=c('red4', 'olivedrab', 'cornflowerblue')) +
+  theme(legend.position = "right")
+ggsave("../plots/fig2-vtot.pdf", p.vtot, width=6, height=2.5)
+p.vtot
+```
+
+## Velocity per fork vs. forks per volume
+
+```{r echo=FALSE, fig.height=3.5, fig.width=6}
+p.v_vs_r <- VT.cycle |>
+  mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
+  ggplot(aes(x=m)) +
+  facet_grid(cols=vars(paste(temperature, "°C")), rows=vars(genotype),
+             scales="free", axes="all") +
+  lims(y=c(0, 1.5)) +
+  labs(color=expression("time "*(t/`T`)),
+       x=expression("active forks per volume "*(R/2^{t/T})),
+       y=expression("relative velocity per fork "*(V["tot"](t)/(R*v[0])))) +
+  geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
+  geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
+              method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
+  scale_color_continuous(palette="viridis") +
+  theme(legend.position = "right")
+ggsave("../plots/fig2-v_vs_r.pdf", p.v_vs_r, width=6, height=3.5)
+p.v_vs_r
+```
+
+
+# Replisome stalls
+
+## Load data
+
+```{r include=FALSE}
+RRNA <- c(
+  `rna-b0201`="rrsH",
+  `rna-b0204`="rrlH",
+  `rna-b0205`="rrfH",
+  `rna-b2588`="rrfG",
+  `rna-b2589`="rrlG",
+  `rna-b2591`="rrsG",
+  `rna-b3272`="rrfF",
+  `rna-b3274`="rrfD",
+  `rna-b3275`="rrlD",
+  `rna-b3278`="rrsD",
+  `rna-b3756`="rrsC",
+  `rna-b3758`="rrlC",
+  `rna-b3759`="rrfC",
+  `rna-b3851`="rrsA",
+  `rna-b3854`="rrlA",
+  `rna-b3855`="rrfA",
+  `rna-b3968`="rrsB",
+  `rna-b3970`="rrlB",
+  `rna-b3971`="rrfB",
+  `rna-b4007`="rrsE",
+  `rna-b4009`="rrlE",
+  `rna-b4010`="rrfE"
+)
+
+VX <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$vx_file, show_col_types = FALSE))
+  }) |>
+  mutate(gene=recode_values(name, from=names(RRNA), to=RRNA),
+         rrna=if_else(startsWith(gene, "rr"), substring(gene, 4, 4), NA)) |>
+  mutate(rrna=replace_values(rrna, "D" ~ "D(+F)", "F" ~ "D(+F)"))
+```
+
+## Stalls at rRNA operon rrsH
+
+```{r fig.height=1.5, fig.width=4}
+p.rrH <- VX |>
+  filter(rrna=="H") |>
+ggplot() +
+  stat_summary(aes(x=paste0(temperature, "°C ", genotype),
+                   y=delay_s/doublingtime,
+                   color=gene), position=position_jitter(width=0.15)) +
+  geom_vline(xintercept=5.5, linetype="dotted", color="lightgrey") +
+  labs(x="", y=expression("rel. delay ("*Delta*t / `T`*")"), color="") +
+  theme(axis.text.x = element_text(angle=20, hjust=1.0),
+        legend.position = "right")
+ggsave("../plots/fig3-rrnaH.pdf", p.rrH, width=3, height=2)
+p.rrH
+```
+
+
+## Stalls at rRNA operons
+
+```{r fig.height=2, fig.width=3}
+p.rrna <- VX |>
+  filter(!is.na(rrna)) |>
+  group_by(temperature, genotype, medium, chr, rrna) |>
+  summarise(delay=mean(delay_s/doublingtime),
+            pos=mean((begin+end)/2),
+            .groups="drop") |>
+  #filter(delay > 0.001) |>
+ggplot() +
+  geom_point(aes(x=pos/1e6,
+                 y=paste0(temperature, "°C ", genotype),
+                 color=100*delay,
+                 size=100*delay)) +
+  geom_text(data=VX |> group_by(rrna) |> summarise(pos=mean((begin+end)/2)) |>
+              mutate(pos=pos + recode_values(rrna, "B" ~ -2e4, "E" ~ + 2e4, default=0)),
+            aes(x=pos/1e6, y=11, label=rrna), size=1.5, hjust=0.5) +
+  guides(size=guide_none(), color=guide_colorbar(barheight=unit(2, "mm"))) +
+  scale_color_continuous(palette="viridis", limits=c(0, 2.5)) +
+  scale_size_area(max_size=4) +
+  scale_y_discrete(expand=expansion(add=c(0.5, 2))) +
+  labs(x="genomic position [Mbp]", y="", color=expression("rel. delay " * (Delta*t/`T`) * " [%]"), size="") +
+  theme(legend.position="bottom",
+        legend.box.margin = margin(-5,30,0,0, "pt"))
+ggsave("../plots/fig3-rrna.pdf", p.rrna, width=3, height=2)
+p.rrna
+```
+
