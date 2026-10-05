@@ -1,0 +1,87 @@
+*** GENECOUNTS
+    input:
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/T37_RNA_RCe504_R2_Exp_S25.bam
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/T37_RNA_RCe504_R2_Exp_S25.stats
+         - /home/f/florian-pflug/Versioned/OIST/replication/data//EColi-K12-MG1655.ERCC.fna
+         - /home/f/florian-pflug/Versioned/OIST/replication/data//EColi-K12-MG1655.ERCC.gff.gz
+    output:
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/T37_RNA_RCe504_R2_Exp_S25.genecounts.tab
+    copying /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/T37_RNA_RCe504_R2_Exp_S25.bam
+    to /flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/T37_RNA_RCe504_R2_Exp_S25.bam ...
+    copying /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/T37_RNA_RCe504_R2_Exp_S25.stats
+    to /flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/T37_RNA_RCe504_R2_Exp_S25.stats ...
+    copying /home/f/florian-pflug/Versioned/OIST/replication/data//EColi-K12-MG1655.ERCC.fna
+    to /flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/EColi-K12-MG1655.ERCC.fna ...
+    copying /home/f/florian-pflug/Versioned/OIST/replication/data//EColi-K12-MG1655.ERCC.gff.gz
+    to /flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/EColi-K12-MG1655.ERCC.gff.gz ...
+    step script:
+    | #!/bin/bash
+    | featureCounts -T 8 \
+    |   -p --countReadPairs -s 2 -Q 10 -B -C \
+    |   -d "$[$(grep insert_size "/flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/T37_RNA_RCe504_R2_Exp_S25.stats" | cut -f 2) / 5]" \
+    |   -D "$[$(grep insert_size "/flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/T37_RNA_RCe504_R2_Exp_S25.stats" | cut -f 2) * 5]" \
+    |   -O \
+    |   -F GTF -t gene -g ID -f --extraAttributes gene,gene_synonym,Dbxref,gene_biotype \
+    |   -a "/flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/EColi-K12-MG1655.ERCC.gff.gz" \
+    |   --tmpDir "/flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/" \
+    |   -o "/flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/T37_RNA_RCe504_R2_Exp_S25.genecounts.tab" \
+    |   "/flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/T37_RNA_RCe504_R2_Exp_S25.bam"
+    executor: srun -p compute --mem=8G -c 8 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/tmpik3r4f35
+    running step ...
+
+        ==========     _____ _    _ ____  _____  ______          _____  
+        =====         / ____| |  | |  _ \|  __ \|  ____|   /\   |  __ \ 
+          =====      | (___ | |  | | |_) | |__) | |__     /  \  | |  | |
+            ====      \___ \| |  | |  _ <|  _  /|  __|   / /\ \ | |  | |
+              ====    ____) | |__| | |_) | | \ \| |____ / ____ \| |__| |
+        ==========   |_____/ \____/|____/|_|  \_\______/_/    \_\_____/
+	  v2.0.6
+
+//========================== featureCounts setting ===========================\\
+||                                                                            ||
+||             Input files : 1 BAM file                                       ||
+||                                                                            ||
+||                           T37_RNA_RCe504_R2_Exp_S25.bam                    ||
+||                                                                            ||
+||             Output file : T37_RNA_RCe504_R2_Exp_S25.genecounts.tab         ||
+||                 Summary : T37_RNA_RCe504_R2_Exp_S25.genecounts.tab.sum ... ||
+||              Paired-end : yes                                              ||
+||        Count read pairs : yes                                              ||
+||              Annotation : EColi-K12-MG1655.ERCC.gff.gz (GTF)               ||
+||      Dir for temp files : /flash/PigolottiU/florian-pflug/tmp//Ectopic ... ||
+||                                                                            ||
+||                 Threads : 8                                                ||
+||                   Level : feature level                                    ||
+||      Multimapping reads : not counted                                      ||
+|| Multi-overlapping reads : counted                                          ||
+||   Min overlapping bases : 1                                                ||
+||                                                                            ||
+\\============================================================================//
+
+//================================= Running ==================================\\
+||                                                                            ||
+|| Load annotation file EColi-K12-MG1655.ERCC.gff.gz ...                      ||
+||    Features : 4556                                                         ||
+||    Meta-features : 4556                                                    ||
+||    Chromosomes/contigs : 93                                                ||
+||                                                                            ||
+|| Process BAM file T37_RNA_RCe504_R2_Exp_S25.bam...                          ||
+||    Strand specific : reversely stranded                                    ||
+||    Paired-end reads are included.                                          ||
+||    Total alignments : 4113917                                              ||
+||    Successfully assigned alignments : 3996346 (97.1%)                      ||
+||    Running time : 0.06 minutes                                             ||
+||                                                                            ||
+|| Write the final count table.                                               ||
+|| Write the read assignment summary.                                         ||
+||                                                                            ||
+|| Summary of counting results can be found in file "/flash/PigolottiU/flori  ||
+|| an-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/T37_RNA_RCe504_R2_E  ||
+|| xp_S25.genecounts.tab.summary"                                             ||
+||                                                                            ||
+\\============================================================================//
+
+    ... step completed
+    copying /flash/PigolottiU/florian-pflug/tmp//EctopicOrigin/T37_RNA_RCe504_R2_Exp_S25/T37_RNA_RCe504_R2_Exp_S25.genecounts.tab
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/T37_RNA_RCe504_R2_Exp_S25.genecounts.tab ...
+    done.

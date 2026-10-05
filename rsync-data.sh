@@ -12,14 +12,18 @@ rsync \
 	-rL \
 	--progress \
 	--include="results/"\
-	--include="meta/***"\
+	--include="meta/origins.bed"\
+	--include="meta/*/***" \
 	--include="growthrates.tab" \
 	--include="results/*/"\
+	--include="*.stats" \
+	--include="*.mappability.bed" \
+	--include="*.abd.w1000bp.gz" \
 	--include="*.velogp*.abd.gz" \
 	--include="*.velogp*.vt.gz" \
 	--include="*.velogp*.vx.gz" \
 	--include="*.velogp*.log" \
-	--include="*.velogp*.pdf" \
+	--include="*.genecounts.*" \
 	--exclude="*" \
 	"$host:/bucket/PigolottiU/florian-pflug/EctopicOrigin/" \
 	"$dir/data/"
