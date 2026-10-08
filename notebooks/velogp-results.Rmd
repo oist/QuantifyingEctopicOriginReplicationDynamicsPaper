@@ -18,7 +18,7 @@ theme_set(
     axis.text = element_text(size=8, color="black"),
     axis.line.x = element_line(),
     axis.line.y = element_line(),
-    strip.background = element_blank(),
+    strip.background = element_rect(fill="grey95"),
     strip.text = element_text(size=8),
     legend.position = "bottom",
     legend.box.spacing = unit(5, "pt")
@@ -27,6 +27,14 @@ theme_set(
 
 options(scipen=0)
 ```
+
+# Annotations
+
+```{r}
+ANNOTATIONS <- read_tsv("../data/meta/origins.bed", show_col_types=FALSE,
+                        col_names = c("chr", "begin", "end", "label", "score", "strand"))
+```
+
 
 # Samples
 
@@ -40,10 +48,24 @@ STRAIN.ORIGINS <- c(
   `RCe504`="oriC,oriZ", `RCe567`="oriC,oriZ",
   `JD1181`="oriC,oriX", `JD1203`="oriC,oriX")
 
-STRAIN.LABEL <- c(
+STRAIN.GENOTYPE <- c(
   `MG1655`="WT",
   `RCe504`="+oriZ", `RCe567`="+oriZ -tus",
   `JD1181`="+oriX", `JD1203`="+oriX -tus")
+
+STRAIN.COLORS <- c(
+  `MG1655`="#2E4057",
+  `RCe504`="#66A182", `RCe567`="#EDAE49",
+  `JD1181`="#D1495B", `JD1203`="#A882DD"
+)
+
+TEMPERATURE.COLORS <- c(
+  `17°C`="cornflowerblue",
+  `37°C`="indianred1"
+)
+
+GENOTYPE.COLORS <- STRAIN.COLORS
+names(GENOTYPE.COLORS) <- STRAIN.GENOTYPE[names(GENOTYPE.COLORS)]
 
 # List of strain, temperature and replicate combinations we have data for
 SAMPLES <- expand.grid(
@@ -55,8 +77,8 @@ SAMPLES <- expand.grid(
     velogp=c("m1-0.1", "se-0.1")) |>
   mutate(
     sample_idx=1:n(),
-    origin=STRAIN.ORIGINS[strain],
-    genotype=STRAIN.LABEL[strain]) |>
+    origin=as.factor(STRAIN.ORIGINS[as.character(strain)]),
+    genotype=relevel(as.factor(STRAIN.GENOTYPE[as.character(strain)]), ref="WT")) |>
   group_by(sample_idx) |>
   group_modify(function (group, key) {
     dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
@@ -109,16 +131,18 @@ ABUNDANCE <- SAMPLES |>
 
 ## Abundance plots
 
-```{r echo=FALSE, fig.height=2, fig.width=6, warning=FALSE}
+```{r echo=FALSE, fig.height=3, fig.width=7, warning=FALSE}
 p.abd <- ABUNDANCE |>
   filter(velogp=="m1-0.1") |>
+  mutate(genotype=factor(genotype, levels=c("+oriX", "+oriZ", "WT", "+oriX -tus", "+oriZ -tus"))) |>
 ggplot() +
-  facet_wrap(vars(paste0(genotype, " (", medium, ")"))) +
+  facet_wrap(vars(genotype)) +
   geom_point(aes(x=pos/1e6, y=p_obs, group=sample, shape="data"), color="grey", size=0.2) +
-  geom_line(aes(x=pos/1e6, y=p_pred, color=paste0(temperature, "°C"), group=sample, linetype="model")) +
+  geom_line(aes(x=pos/1e6, y=p_pred, color=paste0(temperature, "°C"), group=sample)) +
   lims(y=c(0.20, 1.05)) +
-  labs(x="genomic location (x) [Mbb]", y="obs. P(x)", color="temperature", shape="", linetype="", color="") +
+  labs(x="genomic location (x) [Mbb]", y="obs. P(x)", color="temperature", shape="", color="") +
   scale_shape_manual(breaks=c("data"), values=c(4)) +
+  scale_color_manual(breaks=names(TEMPERATURE.COLORS), values=TEMPERATURE.COLORS) +
   guides(shape=guide_legend(override.aes=list(alpha=1.0, size=1.0))) +
   theme(legend.position = c(0.8, 0.2),
         legend.margin = margin(0,0,0,0),legend.spacing.y=unit(0, "pt"),
@@ -128,7 +152,7 @@ ggplot() +
         legend.spacing = unit(0, "pt"),
         legend.key.spacing.y = unit(0, "pt"),
         legend.key.height = unit(10, "pt"))
-ggsave("../plots/fig2-abd.pdf", width=6, height=2)
+ggsave("../plots/fig2-abd.pdf", width=7, height=3)
 p.abd
 ```
 
@@ -188,7 +212,7 @@ VT.cycle.events.median <- VT.cycle.events |>
 VT.siblingevents |>
   filter(event == "2nd initiation") |>
   group_by(temperature, strain, genotype) |>
-  summarise(`2$^\\text{nd}$ initiation`=paste0(signif(mean(t), 3), " $\\pm$ ", signif(sd(t), 3)),
+  summarise(`2$^\\text{nd}$ initiation [s]`=paste0(signif(mean(t), 3), " $\\pm$ ", signif(sd(t), 3)),
             .groups = "drop") |>
   mutate(temperature=paste0(temperature, "$^\\circ$C")) |>
   knitr::kable()
@@ -197,7 +221,7 @@ VT.siblingevents |>
 
 ## Plot $v(t)$
 
-```{r echo=FALSE, fig.height=2.5, fig.width=6}
+```{r echo=FALSE, fig.height=4, fig.width=7}
 p.vt <- VT |>
   filter(active.siblings > 0) |>
  ggplot() +
@@ -219,7 +243,7 @@ p.vt <- VT |>
   scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                      values=c('red4', 'olivedrab', 'cornflowerblue')) +
   theme(legend.position = "right")
-ggsave("../plots/fig2-vt.pdf", p.vt, width=6, height=2.5)
+ggsave("../plots/fig2-vt.pdf", p.vt, width=7, height=4)
 p.vt
 ```
 
@@ -242,6 +266,7 @@ VT.cycle <- VT |>
                 replisome.factor=case_when(key$temperature == 37 ~ 2, .default = 1),
                 vt=mean(vt),
                 v.tot=sum(v.tot * replisome.factor * 2**generation, na.rm=TRUE),
+                active.siblings.g0=active.siblings[generation==0],
                 active.replisomes=sum(active.siblings * replisome.factor * 2 **generation, na.rm=TRUE)) |>
       filter(t >= 0, t <= key$doublingtime)
   })
@@ -249,7 +274,7 @@ VT.cycle <- VT |>
 
 ## Plot no. of replisomes and $v_\text{tot}(t)$ over cell-cycle
 
-```{r echo=FALSE, fig.height=2.5, fig.width=6}
+```{r echo=FALSE, fig.height=2.5, fig.width=7}
 p.nrep <- VT.cycle |>
 ggplot() +
   facet_grid(cols=vars(paste(temperature, "°C")), rows=vars(genotype), scales="free") +
@@ -259,7 +284,7 @@ ggplot() +
   scale_y_continuous(limits=c(0, 12), breaks=c(0, 4, 8, 12), minor_breaks = c(2, 6, 10),
                      expand = expansion(add=c(1.5, 1.5))) +
   geom_point(
-    data=VT.cycle.events |>
+    data=VT.cycle.events.median |>
       filter(t < doublingtime) |>
       mutate(generation=recode_values(generation,
                                       -1 ~ "previous gen.",
@@ -272,11 +297,11 @@ ggplot() +
                      values=c('red4', 'olivedrab', 'cornflowerblue')) +
   theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"),
         legend.position="right")
-ggsave("../plots/fig2-nrep.pdf", p.nrep, width=6, height=2.5)
+ggsave("../plots/fig2-nrep.pdf", p.nrep, width=7, height=2.5)
 p.nrep
 ```
 
-```{r echo=FALSE, fig.height=2.5, fig.width=6}
+```{r echo=FALSE, fig.height=4, fig.width=7}
 p.vtot <- VT.cycle |>
 ggplot() +
   facet_grid(cols=vars(paste(temperature, "°C")), rows=vars(genotype), scales="free") +
@@ -297,13 +322,13 @@ ggplot() +
   scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                      values=c('red4', 'olivedrab', 'cornflowerblue')) +
   theme(legend.position = "right")
-ggsave("../plots/fig2-vtot.pdf", p.vtot, width=6, height=2.5)
+ggsave("../plots/fig2-vtot.pdf", p.vtot, width=7, height=4)
 p.vtot
 ```
 
 ## Velocity per fork vs. forks per volume
 
-```{r echo=FALSE, fig.height=3.5, fig.width=6}
+```{r echo=FALSE, fig.height=5, fig.width=7}
 p.v_vs_r <- VT.cycle |>
   mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
   ggplot(aes(x=m)) +
@@ -318,8 +343,31 @@ p.v_vs_r <- VT.cycle |>
               method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
   scale_color_continuous(palette="viridis") +
   theme(legend.position = "right")
-ggsave("../plots/fig2-v_vs_r.pdf", p.v_vs_r, width=6, height=3.5)
+ggsave("../plots/fig2-v_vs_r.pdf", p.v_vs_r, width=7, height=5)
 p.v_vs_r
+```
+
+
+```{r echo=FALSE, fig.height=2, fig.width=7}
+p.v_vs_r.combined <- VT.cycle |>
+  mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
+  filter(m >= 1) |>
+  ggplot(aes(x=m)) +
+  facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
+  labs(x=expression("active forks per volume "*(R/2^{t/T})),
+       y=expression("fork velocity "*(V["tot"](t)/(R*v[0]))),
+       color="") +
+  geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype, group=paste(genotype, rep, active.replisomes, active.siblings.g0)),
+            show.legend=FALSE, linetype="solid", alpha=0.4) +
+  #geom_smooth(aes(y=v.tot / (v0 * active.replisomes), group=genotype), color="lightgrey",
+  #            method="lm", formula=y~x, se=FALSE, linetype="52", linewidth=1.0) +
+  geom_smooth(aes(y=v.tot / (v0 * active.replisomes), color=genotype),
+              method="lm", formula=y~x, se=FALSE, linetype="63", linewidth=0.75) +
+  scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
+  scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+  theme(legend.position = "right")
+ggsave("../plots/fig2-v_vs_r-combined.pdf", p.v_vs_r.combined, width=7, height=2)
+p.v_vs_r.combined
 ```
 
 
@@ -361,7 +409,7 @@ VX <- SAMPLES |>
   }) |>
   mutate(gene=recode_values(name, from=names(RRNA), to=RRNA),
          rrna=if_else(startsWith(gene, "rr"), substring(gene, 4, 4), NA)) |>
-  mutate(rrna=replace_values(rrna, "D" ~ "D(+F)", "F" ~ "D(+F)"))
+  mutate(rrna=replace_values(rrna, "D" ~ "DF", "F" ~ "DF"))
 ```
 
 ## Stalls at rRNA operon rrsH
@@ -409,5 +457,86 @@ ggplot() +
         legend.box.margin = margin(-5,30,0,0, "pt"))
 ggsave("../plots/fig3-rrna.pdf", p.rrna, width=3, height=2)
 p.rrna
+```
+
+
+```{r fig.height=5, fig.width=7}
+TICKS <- bind_rows(
+  VX |>
+    ungroup() |>
+    mutate(label=if_else(!is.na(rrna), paste0("rrna", rrna), name),
+           pos=(begin+end)/2) |>
+    select(label, pos) |>
+    group_by(label) |>
+    slice_head(),
+  ANNOTATIONS |>
+    filter(startsWith(label, "ori") | (label=="dif")) |>
+    mutate(pos=(begin+end)/2) |>
+    select(pos, label)
+) |>
+  mutate(pos.label=pos + case_when(
+    label == "terH" ~ -3e4,
+    label == "terI" ~ 3e4,
+    label == "terD" ~ -2e4,
+    label == "terA" ~ 2e4,
+    label == "terB" ~ 6e4,
+    label == "terC" ~ 3e4,
+    label == "dif" ~ -4e4,
+    label == "terG" ~ 2e4,
+    label == "terF" ~ -2e4,
+    label == "rrnaG" ~ -3e4,
+    label == "oriX" ~ 3e4,
+    label == "rrnaC" ~ 2e4,
+    label == "oriC" ~ -4e4,
+    label == "rrnaA" ~ 3e4,
+    label == "rrnaE" ~ 4e4,
+    .default = 0
+  ))
+
+ORIC <- TICKS |> filter(label=="oriC") |> pull(pos)
+GLEN <- max(ABUNDANCE |> pull(pos))
+
+R.MAX <- 40
+
+p.rrna.circ <- VX |>
+  mutate(genotype=factor(genotype, levels=c("+oriX", "+oriZ", "WT", "+oriX -tus", "+oriZ -tus")),
+         group=if_else(!is.na(rrna), rrna, name)) |>
+  group_by(temperature, genotype, medium, chr, group) |>
+  summarise(delay=mean(delay_s/doublingtime),
+            pos=mean((begin+end)/2),
+            pos.sd=sd((begin+end)/2),
+            rrna=rrna[1],
+            name=name[1],
+            .groups="drop") |>
+ggplot(aes(x=pos/1e6, y=100*delay, xend=pos/1e6, color=paste0(temperature, "°C"))) +
+  facet_wrap(vars(genotype), nrow=2, axes="all_x") +
+  coord_radial(theta="x", start=-2*pi*(1-ORIC/GLEN), reverse="theta",
+               expand=FALSE, inner.radius=0.1,
+               rotate.angle=TRUE, clip="off") +
+  guides(
+    theta.sec=guide_axis_theta(theme=theme(
+      axis.text=element_blank(),
+      axis.ticks=element_blank())),
+    theta=guide_none()) +
+  geom_segment(data=TICKS, aes(x=pos/1e6, y=0, yend=R.MAX), color="lightgrey", linetype="11") +
+  geom_path(data=tibble(x=seq(0, GLEN/1e6, length.out=100), y=R.MAX),
+            aes(x=x, y=y), inherit.aes=FALSE, linewidth = 0.5) +
+  geom_text(data=TICKS, aes(x=pos.label/1e6, label=paste0(" ", label, " "), y=R.MAX),
+            color="black", hjust=0.0, angle=90) +
+  geom_segment(aes(xend=pos/1e6, yend=0), linewidth=0.25) +
+  geom_point() +
+  scale_x_continuous(limits=c(0, GLEN/1e6)) +
+  scale_y_continuous(breaks=c(0,1,10,100), limits=c(0, 5*R.MAX), transform=scales::transform_pseudo_log(sigma=0.1)) +
+  scale_color_manual(breaks=names(TEMPERATURE.COLORS), values=TEMPERATURE.COLORS) +
+  labs(x="", y=expression("rel. delay " * (Delta*t/`T`) * " [%]"),
+       color="") +
+  theme(legend.position = c(0.8, 0.2),
+        legend.box.background = element_blank(),
+        legend.background = element_blank(),
+        legend.box.margin = margin(-10,0,0,0, "pt"),
+        panel.spacing.x = unit(10, "pt"),
+        panel.spacing.y = unit(10, "pt"))
+ggsave("../plots/fig3-rrna-circ.pdf", p.rrna.circ, width=7, height=5)
+p.rrna.circ
 ```
 
