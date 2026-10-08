@@ -1,0 +1,360 @@
+---
+title: "Ectopic Origins Differential Expression Analysis"
+output:
+  html_notebook: default
+  pdf_document: default
+---
+
+
+```{r message=TRUE, warning=TRUE, include=FALSE}
+library(tidyverse)
+library(patchwork)
+library(ggpubr)
+library(ggborderline)
+library(edgeR)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_rect(fill="grey95"),
+    strip.text = element_text(size=8),
+    legend.position = "bottom",
+    legend.box.spacing = unit(5, "pt")
+  )
+)
+
+options(scipen=0)
+```
+
+# Samples
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+RESULTS.DIR <- "../data/results"
+META.DIR <- "../data/meta"
+
+# Mapping of strains to their origins of replication
+STRAIN.ORIGINS <- c(
+  `MG1655`="oriC",
+  `RCe504`="oriC,oriZ", `RCe567`="oriC,oriZ",
+  `JD1181`="oriC,oriX", `JD1203`="oriC,oriX")
+
+STRAIN.GENOTYPE <- c(
+  `MG1655`="WT",
+  `RCe504`="+oriZ", `RCe567`="+oriZ -tus",
+  `JD1181`="+oriX", `JD1203`="+oriX -tus")
+
+STRAIN.COLORS <- c(
+  `MG1655`="#2E4057",
+  `RCe504`="#66A182", `RCe567`="#EDAE49",
+  `JD1181`="#D1495B", `JD1203`="#A882DD"
+)
+
+TEMPERATURE.COLORS <- c(
+  `17°C`="cornflowerblue",
+  `37°C`="indianred1"
+)
+
+GENOTYPE.COLORS <- STRAIN.COLORS
+names(GENOTYPE.COLORS) <- STRAIN.GENOTYPE[names(GENOTYPE.COLORS)]
+
+# List of strain, temperature and replicate combinations we have data for
+SAMPLES <- expand.grid(
+    dataset="LB_2023",
+    medium="LB",
+    strain=c("MG1655", "RCe504", "JD1181"),
+    temperature=c(37),
+    rep=c(1,2,3),
+    velogp=c(".m1-0.1")) |>
+  mutate(
+    sample_idx=1:n(),
+    origin=STRAIN.ORIGINS[as.character(strain)],
+    genotype=STRAIN.GENOTYPE[as.character(strain)]) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
+    dna_pattern <- paste0("T", group$temperature, "_DNA_",
+                          group$strain, "_R", group$rep, ".*") #"_Exp_[^.]*\\..*")
+    dna_files <- list.files(path=dataset.dir, pattern=dna_pattern, include.dirs=FALSE, full.names=FALSE)
+    rna_pattern <- paste0("T", group$temperature, "_RNA_",
+                          group$strain, "_R", group$rep, ".*") #"_Exp_[^.]*\\..*")
+    rna_files <- list.files(path=dataset.dir, pattern=rna_pattern, include.dirs=FALSE, full.names=FALSE)
+    dna_sample <- if (length(dna_files) > 0)
+      gsub("^(.*_Exp_[^.]*)\\..*$", "\\1", dna_files[[1]])
+    else 
+      NA
+    rna_sample <- if (length(rna_files) > 0)
+      gsub("^(.*_Exp_[^.]*)\\..*$", "\\1", rna_files[[1]])
+    else 
+      NA
+    abd_file <- paste0(dataset.dir, "/", dna_sample, ".velogp", group$velogp[1], ".abd.gz")
+    gc_file <- paste0(dataset.dir, "/", rna_sample, ".genecounts.tab")
+    group |> mutate(
+      dna_sample=dna_sample,
+      rna_sample=rna_sample,
+      abd_file=if (file.exists(abd_file)) abd_file else NA,
+      gc_file=if (file.exists(gc_file)) gc_file else NA
+    )
+  }) |>
+  ungroup() |>
+  mutate(rna_sample=factor(rna_sample, levels=rna_sample[order(sample_idx)]),
+         dna_sample=factor(dna_sample, levels=dna_sample[order(sample_idx)]))
+```
+
+
+# DNA abundance
+
+## Load abundance data
+
+```{r include=FALSE}
+# Load abundance data
+ABUNDANCE <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$abd_file, show_col_types = FALSE))
+  }) |>
+  group_by(sample_idx) |>
+  mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs))
+```
+
+```{r message=FALSE, include=FALSE}
+ABUNDANCE.RATIO <- ABUNDANCE |>
+  select(strain, genotype, pos, p_pred) |>
+  inner_join(ABUNDANCE |> filter(strain=="MG1655") |> select(pos, p_pred), join_by(pos),
+             relationship="many-to-many") |>
+  group_by(strain, genotype, pos) |>
+  summarise(p_pred=mean(p_pred.x),
+            p_pred.wt=mean(p_pred.y),
+            q=mean(p_pred.x / p_pred.y))
+```
+
+```{r echo=FALSE, fig.height=2, fig.width=7}
+p.dna <- ((ABUNDANCE.RATIO |>
+    ggplot(aes(x=pos/1e6, y=p_pred, color=genotype, linetype=(genotype=="WT"))) +
+    geom_line() +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    guides(linetype=guide_none()) +
+    labs(y="DNA abd.", color="", linetype="")) /
+  (ABUNDANCE.RATIO |>
+    filter(strain!="MG1655") |>
+    ggplot(aes(x=pos/1e6, y=q, color=genotype)) +
+    geom_line() +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    guides(color=guide_none()) +
+     labs(y="DNA abd. ratio"))) +
+  plot_layout(guides="collect", axes="collect_x") &
+  theme(legend.position = "right")
+ggsave("../plots/fig4-dna_abd.pdf", p.dna, height=2, width=7)
+p.dna
+```
+
+
+## Load gene expression data
+
+```{r include=FALSE}
+# Load abundance data
+COUNTS <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    tab <- read_tsv(group$gc_file, show_col_types = FALSE, comment = "#")
+    colnames(tab)[ncol(tab)] <- "count"
+    bind_cols(group |> select(-ends_with("_file")),
+              tab)
+  }) |>
+  mutate(EntrezID=if_else(gene_biotype!="ercc_spikein",
+                          gsub(pattern="^.*GeneID:(\\d+).*$", "\\1", Dbxref),
+                          NA)) |>
+  filter(gene_biotype != "ercc_spikein")
+```
+
+## Differential gene expression tests
+
+```{r message=FALSE, include=FALSE}
+# Create list of genes
+GENES <- COUNTS |>
+  group_by(Geneid) |>
+  slice_head() |>
+  select(Chr, Start, End, Strand, Length, gene, gene_synonym, EntrezID, Dbxref,
+         gene_biotype)
+
+# Create DGE object with read counts and samples, group, gene meta-info
+DGE <- edgeR::DGEList(
+  counts=COUNTS |>
+    pivot_wider(id_cols=c("Chr", "Start", "End", "Strand", "Length",
+                          "Geneid", "gene_synonym", "EntrezID"),
+                names_from="rna_sample", values_from="count", values_fill=0) |>
+    select(EntrezID:last_col()) |>
+    arrange(EntrezID) |>
+    select(-EntrezID),
+  samples=SAMPLES |>
+    semi_join(COUNTS, join_by(rna_sample)) |>
+    arrange(rna_sample),
+  group=SAMPLES |>
+    semi_join(COUNTS, join_by(rna_sample)) |>
+    arrange(rna_sample) |>
+    pull(strain),
+  genes=GENES |>
+    semi_join(COUNTS, join_by(EntrezID)) |>
+    arrange(EntrezID)
+)
+
+# Remove lowly expressed genes, normalize lib sizes and estimate dispersion model
+DGE <- DGE[filterByExpr(DGE), , keep.lib.sizes=FALSE]
+DGE <- normLibSizes(DGE)
+DGE <- estimateDisp(DGE)
+
+# Test for DGE between mutants and WT
+RCe504.ET <- exactTest(DGE, pair=c("MG1655", "RCe504"))
+RCe504.DGE  <- topTags(RCe504.ET, p.value=1.0, n=10000)$table
+JD1181.ET <- exactTest(DGE, pair=c("MG1655", "JD1181"))
+JD1181.DGE  <- topTags(JD1181.ET, p.value=1.0, n=10000)$table
+
+# Create table of fold changes
+FOLDCHANGES <- bind_rows(
+  RCe504.DGE |> mutate(strain="RCe504", .before=1),
+  JD1181.DGE |> mutate(strain="JD1181", .before=1)
+) |> 
+  mutate(genotype=STRAIN.GENOTYPE[strain],
+         pos=(Start+End)/2) |>
+  select(strain, genotype, EntrezID, Geneid, gene, pos, logFC, logCPM, FDR)
+```
+
+# Differentially Expressed Genes
+
+```{r message=FALSE, include=FALSE}
+FDR.THRESHOLD <- 0.05
+
+FOLDCHANGES <- FOLDCHANGES |>
+  group_by(genotype) |>
+  group_modify(function (group, key) {
+    ratio <- ABUNDANCE.RATIO |> filter(genotype==key$genotype)
+    q.fun <- approxfun(ratio$pos, ratio$q)
+    group |> mutate(q=q.fun(pos))
+  }) |>
+  mutate(logq.centered = log2(q) - mean(log2(q), na.rm=TRUE),
+         concordant = sign(logq.centered) == sign(logFC) & (abs(logFC) <= 2)) |>
+  ungroup()
+
+GENES.DE <- FOLDCHANGES |> filter(FDR <= FDR.THRESHOLD)
+```
+
+At a false discovery rate of `r FDR.THRESHOLD` we find `r GENES.DE |> filter(genotype=="+oriX") |> nrow()` differentially expressed genes for +oriX, and `r GENES.DE |> filter(genotype=="+oriZ") |> nrow()` DE genes for +oriZ. The following plot shows all differentially expressed genes, colored according to whether the differential expression seems to concur with the DNA abundance difference.
+
+```{r echo=FALSE, fig.height=2, fig.width=5}
+p.de <- GENES.DE |>
+  ggplot(aes(x=pos/1e6, y=logFC, color=(ifelse(concordant, "concordant gene", "discordant gene")))) +
+    geom_point(shape=4) +
+    geom_line(aes(y=logq.centered, linetype="q"), color="black") +
+    geom_text(data=GENES.DE |> count(genotype),
+              aes(x=0, y=-10, label=paste0("n=", n)), color="black", hjust=0, vjust=0.0, size=2.5) +
+    facet_grid(rows=vars(genotype)) +
+    geom_hline(yintercept=c(-2, 2), linetype="22", linewidth=0.25, color="black") +
+    scale_y_continuous(transform = scales::transform_modulus(p=0.05), breaks=c(-10, -5, -2, 0, 2, 5, 10)) +
+    scale_linetype_manual(values="solid", breaks="q", labels=expression(" DNA abd. " * log[2]* " fold change")) +
+    scale_color_manual(breaks=c("concordant gene", "discordant gene"), values=c("skyblue", "darkgrey")) +
+    guides(color=guide_legend(nrow=1)) +
+    labs(color="", linetype="", y=expression("mRNA abd. " * log[2] * " fold change"), x="genomic location [Mbp]") +
+    theme(legend.position="bottom", legend.margin = margin(-5, 0, 0, 0),
+          legend.background = element_blank(), legend.box = "horizontal",
+          plot.margin = unit(c(5,5,5,5), "pt"))
+ggsave("../plots/fig4-de.pdf", p.de, height=2, width=5)
+p.de
+```
+
+The following plot shows the correlation between DNA and RNA abundance ratios (both in log-space) for genes with a log2 foldchange between -2 and 2.
+
+```{r echo=FALSE, fig.height=2, fig.width=2}
+p.corr <- FOLDCHANGES |>
+  filter(abs(logFC) <= 2) |>
+  ggplot(aes(y=logFC, x=logq.centered, color=genotype)) +
+    geom_point(shape=4, alpha=0.5) +
+    stat_smooth(geom="borderline", bordercolor="black", linewidth=1, borderwidth=0.25) +
+    geom_abline(intercept=0, slope=1, linetype="dashed", color="black") +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    labs(y=expression("mRNA abd. " * log[2]* " f.c."), x=expression("DNA abd. " * log[2]* " f.c."), color="") +
+    theme(legend.position = "bottom")
+ggsave("../plots/fig4-corr.pdf", p.corr, height=2, width=2)
+p.corr
+```
+
+## Downregulated clusters around 1.15Mbp and 2Mbp
+
+The two cluster of down-regulated genes around 1.15Mbp and 2Mbp comprises
+
+```{r echo=FALSE}
+GENES.DE |>
+  filter((((pos >= 1.1e6) & (pos <= 1.2e6)) |
+          ((pos >= 1.95e6) & (pos <= 2.05e6))) &
+         (logFC < -5)) |>
+  arrange(pos) |>
+  group_by(gene, pos) |>
+  reframe(
+    logFC=paste0(genotype, "=", signif(logFC, 2), collapse=" "),
+    logCPM=paste0(genotype, "=", signif(logCPM, 2), collapse=" ")
+  ) |>
+  knitr::kable()
+```
+
+## Differentia expression not caused by gene dosage
+
+For oriX there are `r GENES.DE |> filter(genotype=="+oriX", concordant==FALSE) |> nrow()` genes and for oriZ `r GENES.DE |> filter(genotype=="+oriZ", concordant==FALSE) |> nrow()` whose differential expression does is not concordant with the DNA abundance ratio.
+
+### Enriched Gene Ontology terms
+
+Amongst these genes, the follow gene ontology terms are enriched:
+
+```{r echo=FALSE}
+GO.SIG <- GENES.DE |>
+  group_by(genotype) |>
+  group_modify(function (group, key) {
+    goana(de=group$EntrezID, FDR=FDR.THRESHOLD, species="EcK12")
+  })
+
+GO.SIG |>
+  arrange(Ont, P.DE, genotype) |>
+  filter(P.DE <= 1e-6) |>
+  group_by(Ont, Term) |>
+  reframe(
+    oriX=if(any(genotype=="+oriX")) paste0(DE[genotype=="+oriX"], "/", N[genotype=="+oriX"],
+                                           " p=", signif(P.DE[genotype=="+oriX"], 2))
+         else "-",
+    oriZ=if(any(genotype=="+oriZ")) paste0(DE[genotype=="+oriZ"], "/", N[genotype=="+oriZ"],
+                                           " p=", signif(P.DE[genotype=="+oriZ"], 2))
+         else "-"
+  ) |>
+  knitr::kable()
+```
+
+### Enriched pathways
+
+Amongst the genes which are differentially expressed in the direction opposite to the DNA abundance ratio, the following gene ontology terms are enriched:
+
+```{r echo=FALSE}
+PATHWAYS.SIG <- GENES.DE |>
+  group_by(genotype) |>
+  group_modify(function (group, key) {
+    kegga(de=group |> mutate(id=gsub("gene-", "", Geneid)) |> pull(id),
+          FDR=FDR.THRESHOLD,
+          species="EcK12", species.KEGG="eco")
+  })
+
+PATHWAYS.SIG |>
+  arrange(Pathway, P.DE, genotype) |>
+  filter(P.DE <= 1e-3) |>
+  group_by(Pathway) |>
+  reframe(
+    oriX=if(any(genotype=="+oriX")) paste0(DE[genotype=="+oriX"], "/", N[genotype=="+oriX"],
+                                           " p=", signif(P.DE[genotype=="+oriX"], 2))
+         else "-",
+    oriZ=if(any(genotype=="+oriZ")) paste0(DE[genotype=="+oriZ"], "/", N[genotype=="+oriZ"],
+                                           " p=", signif(P.DE[genotype=="+oriZ"], 2))
+         else "-"
+  ) |>
+  knitr::kable()
+```
