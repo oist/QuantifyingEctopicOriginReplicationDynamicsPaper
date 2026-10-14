@@ -1,0 +1,131 @@
+*** VELOGP
+    input:
+         - /bucket/PigolottiU/florian-pflug/Deepak/results/17-2_S14.abd.w1000bp.gz
+         - /bucket/PigolottiU/florian-pflug/Deepak/refseq/GCA_000005845.2.fna
+         - /bucket/PigolottiU/florian-pflug/Deepak/refseq/GCA_000005845.2.gff
+         - /bucket/PigolottiU/florian-pflug/Deepak/meta/origins.bed
+    output:
+         - /bucket/PigolottiU/florian-pflug/Deepak/results/17-2_S14.velogp.se-0.1.abd.gz
+         - /bucket/PigolottiU/florian-pflug/Deepak/results/17-2_S14.velogp.se-0.1.abd.pdf
+         - /bucket/PigolottiU/florian-pflug/Deepak/results/17-2_S14.velogp.se-0.1.vt.gz
+         - /bucket/PigolottiU/florian-pflug/Deepak/results/17-2_S14.velogp.se-0.1.vt.pdf
+         - /bucket/PigolottiU/florian-pflug/Deepak/results/17-2_S14.velogp.se-0.1.vx.gz
+    log: /bucket/PigolottiU/florian-pflug/Deepak/results/17-2_S14.velogp.se-0.1.log
+    step script:
+    | #!/bin/bash
+    | PYTHONPATH="/home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp" python -m velogp \
+    |   --cores "4" \
+    |   --genome "/bucket/PigolottiU/florian-pflug/Deepak/refseq/GCA_000005845.2.fna" \
+    |   --gff "/bucket/PigolottiU/florian-pflug/Deepak/refseq/GCA_000005845.2.gff" \
+    |   --bed "/bucket/PigolottiU/florian-pflug/Deepak/meta/origins.bed" \
+    |   --columns "seq,midpoint,coverage_ratio,coverage_ratio_stderr,ratio_mappable" \
+    |   --vx-feature-types "rRNA" \
+    |   --vx-feature-names "terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ" \
+    |   --vt-covariance "se" \
+    |   --vt-timescale "0.1" \
+    |   --vt-magnitude "0.25" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/Bhat/17-2_S14-gvckir0p/velogp_abundance_file/17-2_S14.velogp.se-0.1.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/Bhat/17-2_S14-gvckir0p/velogp_abundance_file/17-2_S14.velogp.se-0.1.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/Bhat/17-2_S14-gvckir0p/velogp_abundance_file/17-2_S14.velogp.se-0.1.vx.gz" \
+    |   --out-model "" \
+    |   --out-objects "" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/Bhat/17-2_S14-gvckir0p/velogp_abundance_file/17-2_S14.velogp.se-0.1.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/Bhat/17-2_S14-gvckir0p/velogp_abundance_file/17-2_S14.velogp.se-0.1.abd.pdf" \
+    |   --origins "oriC" \
+    |   --growthrate "$(awk -F'\t' '$1 == "17-2_S14" { print $2 }' '/bucket/PigolottiU/florian-pflug/Deepak/meta/growthrates.tab')" \
+    |   --seed "42" \
+    |   --perturbation-rejects "5" \
+    |   --perturbation-reduction "0.8408964" \
+    |   --perturbation-min "0.001" \
+    |    \
+    |   "/bucket/PigolottiU/florian-pflug/Deepak/results/17-2_S14.abd.w1000bp.gz"
+    executor: srun -p compute --job-name='17-2_S14.velogp.se-0.1' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/Bhat/17-2_S14-gvckir0p/tmp3ryew1vy
+    running step ...
+*** SETTINGS
+Random seed: 42
+Number of cores: 4
+Perturbation: reduce by 0.84090 after 5 rejects
+Genome configuration:
+  chromosome U00096.3: 4641652bp
+    origins: 3925860 (oriC)
+    allow for spatial velocity modulation at:
+      223771-225313 (rna-b0201): 1542bp, delayscale 0.01
+      225759-228663 (rna-b0204): 2904bp, delayscale 0.01
+      228756-228876 (rna-b0205): 120bp, delayscale 0.01
+      599671-599694 (terH): 23bp, delayscale 0.01
+      625411-625434 (terI): 23bp, delayscale 0.01
+      1082205-1082228 (terE): 23bp, delayscale 0.01
+      1279527-1279550 (terD): 23bp, delayscale 0.01
+      1341745-1341768 (terA): 23bp, delayscale 0.01
+      1609157-1609180 (terC): 23bp, delayscale 0.01
+      1684226-1684249 (terB): 23bp, delayscale 0.01
+      2317664-2317687 (terF): 23bp, delayscale 0.01
+      2377356-2377379 (terG): 23bp, delayscale 0.01
+      2576245-2576268 (terJ): 23bp, delayscale 0.01
+      2726069-2726189 (rna-b2588): 120bp, delayscale 0.01
+      2726281-2729185 (rna-b2589): 2904bp, delayscale 0.01
+      2729616-2731158 (rna-b2591): 1542bp, delayscale 0.01
+      3423423-3423543 (rna-b3272): 120bp, delayscale 0.01
+      3423668-3423788 (rna-b3274): 120bp, delayscale 0.01
+      3423880-3426784 (rna-b3275): 2904bp, delayscale 0.01
+      3427221-3428763 (rna-b3278): 1542bp, delayscale 0.01
+      3941808-3943350 (rna-b3756): 1542bp, delayscale 0.01
+      3943704-3946608 (rna-b3758): 2904bp, delayscale 0.01
+      3946700-3946820 (rna-b3759): 120bp, delayscale 0.01
+      4035531-4037073 (rna-b3851): 1542bp, delayscale 0.01
+      4037519-4040424 (rna-b3854): 2905bp, delayscale 0.01
+      4040517-4040637 (rna-b3855): 120bp, delayscale 0.01
+      4166659-4168201 (rna-b3968): 1542bp, delayscale 0.01
+      4168641-4171545 (rna-b3970): 2904bp, delayscale 0.01
+      4171637-4171757 (rna-b3971): 120bp, delayscale 0.01
+      4208147-4209689 (rna-b4007): 1542bp, delayscale 0.01
+      4210043-4212947 (rna-b4009): 2904bp, delayscale 0.01
+      4213040-4213160 (rna-b4010): 120bp, delayscale 0.01
+Parameters:
+  growth rate: 0.20792 [1/h]
+  v(t) covariance: se (makes v(t) inf times continuously differentiable)
+  v(t) timescale: 1200 [s] (= 0.1 doublingtimes)
+  log v(t) std. err: 0.25
+  v(x) delay scale: 0.01
+Data:
+  data points: 4419 (95% of 4642 points pre-filtering)
+  mean value: 2.035
+  mean weight: 817.588
+*** FITTING MODEL
+Stochastic optimization of v0, delays, h(t) and g(x)
+Round 1 (accept): loss=24799.2 ---> 10500.9, perturb=1.0000, rejects=0
+Round 2 (reject): loss=10500.9 -/-> 10543.3, perturb=1.0000, rejects=1
+Round 3 (reject): loss=10500.9 -/-> 11457.4, perturb=1.0000, rejects=2
+Round 4 (accept): loss=10500.9 ---> 10455.9, perturb=1.0000, rejects=0
+Round 5 (reject): loss=10455.9 -/-> 10480.0, perturb=1.0000, rejects=1
+Round 6 (reject): loss=10455.9 -/-> 11075.6, perturb=1.0000, rejects=2
+Round 7 (reject): loss=10455.9 -/-> 11084.3, perturb=1.0000, rejects=3
+Round 8 (reject): loss=10455.9 -/-> 10471.0, perturb=1.0000, rejects=4
+Round 9 (reject): loss=10455.9 -/-> 11122.6, perturb=1.0000, rejects=5
+Round 10: perturb=1.0000 ---> 0.8409 after 5 rejects
+Round 10 (reject): loss=10455.9 -/-> 10516.2, perturb=0.8409, rejects=1
+Round 11 (reject): loss=10455.9 -/-> 10490.1, perturb=0.8409, rejects=2
+Round 12 (reject): loss=10455.9 -/-> 10565.4, perturb=0.8409, rejects=3
+Round 13 (accept): loss=10455.9 ---> 10438.9, perturb=0.8409, rejects=0
+Round 14 (reject): loss=10438.9 -/-> 10539.0, perturb=0.8409, rejects=1
+Round 15 (reject): loss=10438.9 -/-> 10793.2, perturb=0.8409, rejects=2
+Round 16 (reject): loss=10438.9 -/-> 10609.2, perturb=0.8409, rejects=3
+Round 17 (reject): loss=10438.9 -/-> 10527.2, perturb=0.8409, rejects=4
+Round 18 (reject): loss=10438.9 -/-> 10574.4, perturb=0.8409, rejects=5
+Round 19: perturb=0.8409 ---> 0.7071 after 5 rejects
+Round 19 (accept): loss=10438.9 ---> 10430.0, perturb=0.7071, rejects=0
+Round 20 (reject): loss=10430.0 -/-> 10460.3, perturb=0.7071, rejects=1
+Round 21 (accept): loss=10430.0 ---> 10419.6, perturb=0.7071, rejects=0
+Round 22 (reject): loss=10419.6 -/-> 10488.9, perturb=0.7071, rejects=1
+Round 23 (accept): loss=10419.6 ---> 10418.2, perturb=0.7071, rejects=0
+Round 24 (reject): loss=10418.2 -/-> 10470.4, perturb=0.7071, rejects=1
+Round 25 (reject): loss=10418.2 -/-> 10441.7, perturb=0.7071, rejects=2
+Round 26 (reject): loss=10418.2 -/-> 10448.1, perturb=0.7071, rejects=3
+Round 27 (reject): loss=10418.2 -/-> 10533.2, perturb=0.7071, rejects=4
+Round 28 (reject): loss=10418.2 -/-> 10573.3, perturb=0.7071, rejects=5
+Round 29: perturb=0.7071 ---> 0.5946 after 5 rejects
+Round 29 (reject): loss=10418.2 -/-> 10483.2, perturb=0.5946, rejects=1
+Round 30 (reject): loss=10418.2 -/-> 10446.0, perturb=0.5946, rejects=2
+Round 31 (reject): loss=10418.2 -/-> 10762.8, perturb=0.5946, rejects=3
+Round 32 (reject): loss=10418.2 -/-> 10431.6, perturb=0.5946, rejects=4
+Round 33 (accept): loss=10418.2 ---> 10414.9, perturb=0.5946, rejects=0
