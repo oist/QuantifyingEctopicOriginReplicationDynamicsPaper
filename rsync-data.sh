@@ -8,6 +8,7 @@ fi
 
 dir="$(dirname -- "$( readlink -f -- "$0"; )";)"
 echo "Copying results from $host to $dir/data"
+
 rsync \
 	-rL \
 	--progress \
@@ -27,3 +28,28 @@ rsync \
 	--exclude="*" \
 	"$host:/bucket/PigolottiU/florian-pflug/EctopicOrigin/" \
 	"$dir/data/"
+
+rsync \
+	-rL \
+	--progress \
+	--include="results/"\
+	--include="*.stats" \
+	--include="*.mappability.bed" \
+	--include="*.abd.w1000bp.gz" \
+	--include="*.velogp*.abd.gz" \
+	--include="*.velogp*.vt.gz" \
+	--include="*.velogp*.vx.gz" \
+	--include="*.velogp*.log" \
+	--include="*.genecounts.*" \
+	--exclude="*" \
+	"$host:/bucket/PigolottiU/florian-pflug/Deepak/results/" \
+	"$dir/data/results/DB_2022/"
+
+rsync \
+	-rL \
+	--progress \
+	--include="meta/"\
+	--include="growthrates.tab" \
+	--exclude="*" \
+	"$host:/bucket/PigolottiU/florian-pflug/Deepak/meta/" \
+	"$dir/data/meta/DB_2022/"
