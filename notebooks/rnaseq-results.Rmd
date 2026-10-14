@@ -150,7 +150,7 @@ p.dna <- ((ABUNDANCE.RATIO |>
      labs(y="DNA abd. ratio"))) +
   plot_layout(guides="collect", axes="collect_x") &
   theme(legend.position = "right")
-ggsave("../plots/fig4-dna_abd.pdf", p.dna, height=2, width=7)
+ggsave("../plots/rnaseq-dna_abd.pdf", p.dna, height=2, width=7)
 p.dna
 ```
 
@@ -263,7 +263,7 @@ p.de <- GENES.DE |>
     theme(legend.position="bottom", legend.margin = margin(-5, 0, 0, 0),
           legend.background = element_blank(), legend.box = "horizontal",
           plot.margin = unit(c(5,5,5,5), "pt"))
-ggsave("../plots/fig4-de.pdf", p.de, height=2, width=5)
+ggsave("../plots/rnaseq-de.pdf", p.de, height=2, width=5)
 p.de
 ```
 
@@ -279,7 +279,7 @@ p.corr <- FOLDCHANGES |>
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     labs(y=expression("mRNA abd. " * log[2]* " f.c."), x=expression("DNA abd. " * log[2]* " f.c."), color="") +
     theme(legend.position = "bottom")
-ggsave("../plots/fig4-corr.pdf", p.corr, height=2, width=2)
+ggsave("../plots/rnaseq-corr.pdf", p.corr, height=2, width=2)
 p.corr
 ```
 

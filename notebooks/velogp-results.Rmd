@@ -128,11 +128,13 @@ SAMPLES <- bind_rows(
   }) |>
   ungroup() |>
   mutate(doublingtime = log(2) * 3600 / growthrate)
+
+VELOGP <- "m1-0.2"
 ```
 
 ```{r echo=FALSE}
 SAMPLES |>
-  filter(velogp=="m1-0.1") |>
+  filter(velogp==VELOGP) |>
   select(dataset, medium, strain, genotype, temperature, rep) |>
   knitr::kable()
 ```
@@ -155,7 +157,7 @@ ABUNDANCE.full <- SAMPLES |>
   mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs))
 
 ABUNDANCE <- ABUNDANCE.full |>
-  filter(velogp=="m1-0.1")
+  filter(velogp==VELOGP)
 ```
 
 ## Plot DNA abundances
@@ -183,7 +185,7 @@ ggplot() +
         legend.spacing = unit(0, "pt"),
         legend.key.spacing.y = unit(0, "pt"),
         legend.key.height = unit(10, "pt"))
-ggsave("../plots/fig2-abd-bhat2022.pdf", p.abd.db22, width=3, height=2)
+ggsave("../plots/velogp-abd-bhat2022.pdf", p.abd.db22, width=3, height=2)
 p.abd.db22
 ```
 
@@ -210,7 +212,7 @@ ggplot() +
         legend.spacing = unit(0, "pt"),
         legend.key.spacing.y = unit(0, "pt"),
         legend.key.height = unit(10, "pt"))
-ggsave("../plots/fig2-abd.pdf", p.abd, width=7, height=3)
+ggsave("../plots/velogp-abd.pdf", p.abd, width=7, height=3)
 p.abd
 ```
 
@@ -241,7 +243,7 @@ VT.full <- SAMPLES |>
   ungroup()
 
 VT <- VT.full |>
-  filter(velogp == "m1-0.1")
+  filter(velogp == VELOGP)
 ```
 
 ## Initiation, merging and termination events
@@ -284,7 +286,7 @@ VT.siblingevents |>
 
 ### Wildtype in LB medium at 17, 22, 27, 32, 37 degrees (Bhat et al., 2022)
 
-```{r echo=FALSE, fig.height=2.5, fig.width=7}
+```{r echo=FALSE, fig.height=1.5, fig.width=7}
 VT.bhat2022.harmonic <- bind_rows(
   list(temperature=22, delta=0.19, omega=3.9, phi=3.1),
   list(temperature=27, delta=0.19, omega=8.7, phi=2.0),
@@ -301,10 +303,10 @@ VT.bhat2022.harmonic <- bind_rows(
              join_by(temperature)) |>
   filter(t.r <= tr.max)
 
-p.vt.t1737.db22 <- VT |>
+p.vt.db22 <- VT |>
   filter(dataset=="DB_2022", active.siblings > 0) |>
  ggplot(aes(x=t/doublingtime, y=vt/v0)) +
-  facet_wrap(vars(paste0(temperature, "°C")), scales="free", axes="all_y", ncol=3) +
+  facet_wrap(vars(paste0(temperature, "°C")), scales="free", axes="all_y", ncol=5) +
   geom_line(aes(group=sample_idx, color="VeloGP")) +
   geom_line(data=VT.bhat2022.harmonic,
             aes(x=t.r, y=vt.r, color="Bhat et al. 2022 / Pflug et al. 2024"),
@@ -313,44 +315,18 @@ p.vt.t1737.db22 <- VT |>
   geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
   scale_y_log10(limits=c(0.50, 1.6), breaks=c(0.66, 1.0, 1.5)) +
-  scale_color_manual(breaks=c("Bhat et al. 2022 / Pflug et al. 2024", "VeloGP"), values=c("cornflowerblue", "black")) +
+  scale_color_manual(breaks=c("Bhat et al. 2022 / Pflug et al. 2024", "VeloGP"),
+                     values=c("cornflowerblue", "black")) +
   labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="") +
-  theme(legend.position = c(0.8, 0.25),
+  theme(legend.position = "bottom",
         legend.spacing.y = unit(5, "pt"))
-ggsave("../plots/fig2-vt-t1737-bhat2022.pdf", p.vt.t1737.db22, width=7, height=2.5)
-p.vt.t1737.db22
-```
-
-```{r echo=FALSE, fig.height=4, fig.width=7}
-p.vt.db22 <- VT |>
-  filter(dataset=="DB_2022", active.siblings > 0) |>
- ggplot() +
-  facet_wrap(vars(paste0(temperature, "°C")), scales="free", axes="all_y", ncol=2) +
-  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
-  geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
-  geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
-  scale_y_log10(limits=c(0.35, 2.3)) +
-  labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
-  geom_point(
-    data=VT.cycle.events.median |>
-      filter(dataset=="DB_2022") |>
-      mutate(generation=recode_values(generation,
-                                      -1 ~ "previous gen.",
-                                      0 ~ "current gen.",
-                                      1 ~ "next gen.")),
-    aes(x=t/doublingtime, y=0.5, shape=event, color=generation), size=1.5) +
-  scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
-                     values=c(19, 1, 17, 15)) +
-  scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
-                     values=c('red4', 'olivedrab', 'cornflowerblue')) +
-  theme(legend.position = "right")
-ggsave("../plots/fig2-vt-bhat2022.pdf", p.vt.db22, width=7, height=4)
+ggsave("../plots/velogp-vt-bhat2022.pdf", p.vt.db22, width=7, height=1.5)
 p.vt.db22
 ```
 
 ### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
 
-```{r echo=FALSE, fig.height=4, fig.width=7}
+```{r echo=FALSE, fig.height=3.5, fig.width=7}
 p.vt <- VT |>
   filter(dataset=="LB_2023", active.siblings > 0) |>
  ggplot() +
@@ -373,7 +349,7 @@ p.vt <- VT |>
   scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                      values=c('red4', 'olivedrab', 'cornflowerblue')) +
   theme(legend.position = "right")
-ggsave("../plots/fig2-vt.pdf", p.vt, width=7, height=4)
+ggsave("../plots/velogp-vt.pdf", p.vt, width=7, height=3.5)
 p.vt
 ```
 
@@ -437,7 +413,7 @@ p.nrep.db22 <- VT.cycle |>
                        values=c('red4', 'olivedrab', 'cornflowerblue')) +
     theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"),
           legend.position="right")
-ggsave("../plots/fig2-nrep-bhat2022.pdf", p.nrep.db22, width=7, height=2)
+ggsave("../plots/velogp-nrep-bhat2022.pdf", p.nrep.db22, width=7, height=2)
 p.nrep.db22
 ```
 
@@ -468,7 +444,7 @@ p.nrep <- VT.cycle |>
                        values=c('red4', 'olivedrab', 'cornflowerblue')) +
     theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"),
           legend.position="right")
-ggsave("../plots/fig2-nrep.pdf", p.nrep, width=7, height=2.5)
+ggsave("../plots/velogp-nrep.pdf", p.nrep, width=7, height=2.5)
 p.nrep
 ```
 
@@ -499,7 +475,7 @@ p.vtot.db22 <- VT.cycle |>
     scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                        values=c('red4', 'olivedrab', 'cornflowerblue')) +
     theme(legend.position = "right")
-ggsave("../plots/fig2-vtot-bhat2022.pdf", p.vtot.db22, width=7, height=3)
+ggsave("../plots/velogp-vtot-bhat2022.pdf", p.vtot.db22, width=7, height=3)
 p.vtot.db22
 ```
 
@@ -528,7 +504,7 @@ p.vtot <- VT.cycle |>
     scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                        values=c('red4', 'olivedrab', 'cornflowerblue')) +
     theme(legend.position = "right")
-ggsave("../plots/fig2-vtot.pdf", p.vtot, width=7, height=4)
+ggsave("../plots/velogp-vtot.pdf", p.vtot, width=7, height=4)
 p.vtot
 ```
 
@@ -537,7 +513,7 @@ p.vtot
 ### Wildtype in LB medium at 17, 22, 27, 32, 37 degrees (Bhat et al., 2022)
 
 ```{r echo=FALSE, fig.height=3.5, fig.width=7}
-p.v_vs_r <- VT.cycle |>
+p.v_vs_r.db22 <- VT.cycle |>
   filter(dataset=="DB_2022") |>
   mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
   ggplot(aes(x=m)) +
@@ -551,8 +527,8 @@ p.v_vs_r <- VT.cycle |>
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
     scale_color_continuous(palette="viridis") +
     theme(legend.position = "right")
-ggsave("../plots/fig2-v_vs_r-bhat2022.pdf", p.v_vs_r, width=7, height=3.5)
-p.v_vs_r
+ggsave("../plots/velogp-v_vs_r-bhat2022.pdf", p.v_vs_r.db22, width=7, height=3.5)
+p.v_vs_r.db22
 ```
 
 ### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
@@ -573,7 +549,7 @@ p.v_vs_r <- VT.cycle |>
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
     scale_color_continuous(palette="viridis") +
     theme(legend.position = "right")
-ggsave("../plots/fig2-v_vs_r.pdf", p.v_vs_r, width=7, height=5)
+ggsave("../plots/velogp-v_vs_r.pdf", p.v_vs_r, width=7, height=5)
 p.v_vs_r
 ```
 ### Plot temperatures 17 and 37 degrees, LB_2023 dataset only
@@ -595,7 +571,7 @@ p.v_vs_r.combined <- VT.cycle |>
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     theme(legend.position = "right")
-ggsave("../plots/fig2-v_vs_r-combined.pdf", p.v_vs_r.combined, width=7, height=2)
+ggsave("../plots/velogp-v_vs_r-combined.pdf", p.v_vs_r.combined, width=7, height=2)
 p.v_vs_r.combined
 ```
 
@@ -619,7 +595,7 @@ p.v_vs_r.combined.alltemps <- VT.cycle |>
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     theme(legend.position = "right")
-ggsave("../plots/fig2-v_vs_r-combined-alltemps.pdf", p.v_vs_r.combined.alltemps, width=7, height=2)
+ggsave("../plots/velogp-v_vs_r-combined-alltemps.pdf", p.v_vs_r.combined.alltemps, width=7, height=2)
 p.v_vs_r.combined.alltemps
 ```
 
@@ -665,7 +641,7 @@ VX.full <- SAMPLES |>
   mutate(rrna=replace_values(rrna, "D" ~ "DF", "F" ~ "DF"))
 
 VX <- VX.full |>
-  filter(velogp=="m1-0.1")
+  filter(velogp==VELOGP)
 ```
 
 ## Stalls at rRNA operon rrsH
@@ -681,29 +657,32 @@ ggplot() +
   labs(x="", y=expression("rel. delay ("*Delta*t / `T`*")"), color="") +
   theme(axis.text.x = element_text(angle=20, hjust=1.0),
         legend.position = "right")
-ggsave("../plots/fig3-rrnaH.pdf", p.rrH, width=3, height=2)
+ggsave("../plots/velogp-rrnaH.pdf", p.rrH, width=3, height=2)
 p.rrH
 ```
 
 
 ## Stalls at rRNA operons
 
-```{r echo=FALSE, fig.height=2, fig.width=3}
+```{r echo=FALSE, fig.height=3, fig.width=3}
 p.rrna <- VX |>
-  filter(dataset=="LB_2023", !is.na(rrna)) |>
-  group_by(temperature, genotype, medium, chr, rrna) |>
+  filter(dataset %in% c("LB_2023", "DB_2022"), !is.na(rrna)) |>
+  group_by(dataset, temperature, strain, genotype, medium, chr, rrna) |>
   summarise(delay=mean(delay_s/doublingtime),
             pos=mean((begin+end)/2),
             .groups="drop") |>
-  #filter(delay > 0.001) |>
+  arrange(strain, temperature, dataset) |>
 ggplot() +
   geom_point(aes(x=pos/1e6,
-                 y=paste0(temperature, "°C ", genotype),
+                 y=paste0(temperature, "°C ", genotype, case_when(
+                   dataset == "DB_2022" ~ " (Bhat)",
+                   .default=""
+                 )),
                  color=100*delay,
                  size=100*delay)) +
   geom_text(data=VX |> group_by(rrna) |> summarise(pos=mean((begin+end)/2)) |>
               mutate(pos=pos + recode_values(rrna, "B" ~ -2e4, "E" ~ + 2e4, default=0)),
-            aes(x=pos/1e6, y=11, label=rrna), size=1.5, hjust=0.5) +
+            aes(x=pos/1e6, y=Inf, label=rrna), size=1.5, hjust=0.5, vjust=1.0) +
   guides(size=guide_none(), color=guide_colorbar(barheight=unit(2, "mm"))) +
   scale_color_continuous(palette="viridis", limits=c(0, 2.5)) +
   scale_size_area(max_size=4) +
@@ -711,7 +690,7 @@ ggplot() +
   labs(x="genomic position [Mbp]", y="", color=expression("rel. delay " * (Delta*t/`T`) * " [%]"), size="") +
   theme(legend.position="bottom",
         legend.box.margin = margin(-5,30,0,0, "pt"))
-ggsave("../plots/fig3-rrna.pdf", p.rrna, width=3, height=2)
+ggsave("../plots/velogp-rrna.pdf", p.rrna, width=3, height=3)
 p.rrna
 ```
 
@@ -771,6 +750,7 @@ p.rrna.circ.db22 <- VX |>
     facet_wrap(vars(genotype), nrow=2, axes="all_x") +
     coord_radial(theta="x", start=-2*pi*(ORIC/GLEN),
                  expand=FALSE, inner.radius=0.1,
+                 r.axis.inside=FALSE,
                  rotate.angle=TRUE, clip="off") +
     guides(
       theta.sec=guide_axis_theta(theme=theme(
@@ -785,7 +765,8 @@ p.rrna.circ.db22 <- VX |>
     geom_segment(aes(xend=pos/1e6, yend=0), linewidth=0.25) +
     geom_point() +
     scale_x_continuous(limits=c(0, GLEN/1e6)) +
-    scale_y_continuous(breaks=c(0,1,10,100), limits=c(0, 5*R.MAX), transform=scales::transform_pseudo_log(sigma=0.1)) +
+    scale_y_continuous(breaks=c(0,1,10,R.MAX), limits=c(0, 5*R.MAX),
+                       transform=scales::transform_pseudo_log(sigma=0.1)) +
     scale_color_gradient(low=TEMPERATURE.COLORS["17°C"], high=TEMPERATURE.COLORS["37°C"], breaks=c(17, 22, 27, 32, 37)) +
     labs(x="", y=expression("rel. delay " * (Delta*t/`T`) * " [%]"),
          color="") +
@@ -793,9 +774,10 @@ p.rrna.circ.db22 <- VX |>
           legend.box.background = element_blank(),
           legend.background = element_blank(),
           legend.box.margin = margin(-10,0,0,0, "pt"),
+          panel.grid.major.y = element_line(color="lightgrey", linetype="11"),
           panel.spacing.x = unit(10, "pt"),
           panel.spacing.y = unit(10, "pt"))
-ggsave("../plots/fig3-rrna-circ-bhat2022.pdf", p.rrna.circ.db22, width=3, height=2.5)
+ggsave("../plots/velogp-rrna-circ-bhat2022.pdf", p.rrna.circ.db22, width=3, height=2.5)
 p.rrna.circ.db22
 ```
 
@@ -830,7 +812,8 @@ p.rrna.circ <- VX |>
     geom_segment(aes(xend=pos/1e6, yend=0), linewidth=0.25) +
     geom_point() +
     scale_x_continuous(limits=c(0, GLEN/1e6)) +
-    scale_y_continuous(breaks=c(0,1,10,100), limits=c(0, 5*R.MAX), transform=scales::transform_pseudo_log(sigma=0.1)) +
+    scale_y_continuous(breaks=c(0,1,10,R.MAX), limits=c(0, 5*R.MAX),
+                       transform=scales::transform_pseudo_log(sigma=0.1)) +
     scale_color_manual(breaks=names(TEMPERATURE.COLORS), values=TEMPERATURE.COLORS) +
     labs(x="", y=expression("rel. delay " * (Delta*t/`T`) * " [%]"),
          color="") +
@@ -838,9 +821,10 @@ p.rrna.circ <- VX |>
           legend.box.background = element_blank(),
           legend.background = element_blank(),
           legend.box.margin = margin(-10,0,0,0, "pt"),
+          panel.grid.major.y = element_line(color="lightgrey", linetype="11"),
           panel.spacing.x = unit(10, "pt"),
           panel.spacing.y = unit(10, "pt"))
-ggsave("../plots/fig3-rrna-circ.pdf", p.rrna.circ, width=7, height=5)
+ggsave("../plots/velogp-rrna-circ.pdf", p.rrna.circ, width=7, height=5)
 p.rrna.circ
 ```
 
