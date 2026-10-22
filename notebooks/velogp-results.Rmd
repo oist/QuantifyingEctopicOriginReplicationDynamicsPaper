@@ -8,6 +8,8 @@ output: html_notebook
 ```{r message=FALSE, warning=FALSE, include=FALSE}
 library(tidyverse)
 library(ggpubr)
+library(ggh4x)
+library(gtools)
 
 theme_set(
   theme_pubclean(base_size=8) +
@@ -20,9 +22,13 @@ theme_set(
     axis.line.y = element_line(),
     strip.background = element_rect(fill="grey95"),
     strip.text = element_text(size=8),
-    legend.position = "bottom",
-    legend.box.spacing = unit(5, "pt")
-  )
+    legend.position = "right",
+    legend.justification = "center",
+    legend.spacing = unit(0, "pt"),
+    legend.box.spacing = unit(2, "pt"),
+    legend.box.margin = margin(t=0, r=0, b=0, l=4, unit="pt"),
+    legend.margin = margin(0, 0, 0, 0, unit="pt"),
+    legend.key.height = unit(8, "pt"))
 )
 
 options(scipen=0)
@@ -139,9 +145,6 @@ SAMPLES |>
   knitr::kable()
 ```
 
-
-# DNA abundance
-
 ## Load data
 
 ```{r include=FALSE}
@@ -160,6 +163,34 @@ ABUNDANCE <- ABUNDANCE.full |>
   filter(velogp==VELOGP)
 ```
 
+```{r include=FALSE}
+VT.full <- SAMPLES |>
+  filter(!is.na(vt_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$vt_file, show_col_types = FALSE))
+  }) |>
+  mutate(
+    v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
+    active.siblings=rowSums(across(matches("^ori[CXZ][+-]$"), ~ if_else(!is.na(.x), .x==1, 0))),
+    replicationtime=max(t[active.siblings > 0]),
+    event=case_when(t == 0                            ~ "initiation",
+                    diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
+                    t == replicationtime              ~ "termination",
+                    diff(c(active.siblings, 0)) == -2 ~ "1st merge",
+                    .default = NA),
+  ) |>
+  group_by(sample_idx) |>
+  mutate(i_t=(1:n())[order(t)]) |>
+  ungroup()
+
+VT <- VT.full |>
+  filter(velogp == VELOGP)
+```
+
+# DNA abundance
+
 ## Plot DNA abundances
 
 ### Wildtype in LB medium at 17, 22, 27, 32, 37 degrees (Bhat et al., 2022)
@@ -176,9 +207,7 @@ ggplot() +
   scale_color_gradient(low=TEMPERATURE.COLORS["17°C"], high=TEMPERATURE.COLORS["37°C"], breaks=c(17, 22, 27, 32, 37)) +
   scale_shape_manual(breaks=c("data"), values=c(4)) +
   guides(shape=guide_legend(override.aes=list(alpha=1.0, size=1.0))) +
-  theme(legend.position = "right",
-        legend.margin = margin(0,0,0,0),
-        legend.spacing.y=unit(10, "pt"),
+  theme(legend.spacing.y=unit(10, "pt"),
         legend.box.margin = margin(5, 0, 0, 0, unit="pt"),
         legend.box = "vertical",
         legend.title = element_blank(),
@@ -216,35 +245,86 @@ ggsave("../plots/velogp-abd.pdf", p.abd, width=7, height=3)
 p.abd
 ```
 
-# Replisome velocity
-
-## Load data
+# Doubling times and C period
 
 ```{r include=FALSE}
-VT.full <- SAMPLES |>
-  filter(!is.na(vt_file)) |>
-  group_by(sample_idx) |>
-  group_modify(function (group, key) {
-    bind_cols(group |> select(-ends_with("_file")),
-              read_tsv(group$vt_file, show_col_types = FALSE))
-  }) |>
-  mutate(
-    v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
-    active.siblings=rowSums(across(matches("^ori[CXZ][+-]$"), ~ if_else(!is.na(.x), .x==1, 0))),
-    replicationtime=max(t[active.siblings > 0]),
-    event=case_when(t == 0                            ~ "initiation",
-                    diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
-                    t == replicationtime              ~ "termination",
-                    diff(c(active.siblings, 0)) == -2 ~ "1st merge",
-                    .default = NA),
-  ) |>
-  group_by(sample_idx) |>
-  mutate(i_t=(1:n())[order(t)]) |>
-  ungroup()
-
-VT <- VT.full |>
-  filter(velogp == VELOGP)
+TIMING <- VT |>
+  filter(event %in% c("initiation", "2nd initiation", "termination")) |>
+  group_by(sample_idx, dataset, sample, temperature, medium, strain, genotype, rep) |>
+  summarise(`T`=first(doublingtime),
+            C=t[event=="termination"]-t[event=="initiation"],
+            Cr=C/`T`,
+            dI=if ("2nd initiation" %in% event)
+              t[event=="2nd initiation"]-t[event=="initiation"]
+            else NA,
+            .groups = "drop")
 ```
+
+
+```{r fig.height=1.5, fig.width=7, message=FALSE}
+p.C_vs_T <- TIMING |>
+  mutate(dataset=recode_values(dataset,
+                                "LB_2023" ~ "this study",
+                                "DB_2022" ~ "Bhat 2022")) |>
+  ggplot(aes(x=`T`/60, y=C/60)) +
+    facet_grid2(cols=vars(paste0(temperature, "°C")),
+                scales="free", independent = "all", render_empty=FALSE) +
+    geom_point(aes(color=genotype, shape=dataset)) +
+    geom_smooth(aes(color=genotype), se=FALSE, method="lm", linetype="solid", linewidth=0.5) +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    labs(x="doubling time [min]", y="C period [min]", color="", shape="") +
+    theme(axis.text.x = element_text(angle=45, hjust=1.0),
+          legend.position = "right",
+          legend.justification = "bottom")
+ggsave("../plots/velogp-C_vs_T.pdf", p.C_vs_T, width=7, height=1.5)
+p.C_vs_T
+```
+
+
+```{r}
+TIMING |>
+  filter(dataset=="LB_2023") |>
+  left_join(TIMING |>
+              filter(genotype=="WT") |>
+              mutate(Cr=C/`T`) |>
+              select(C, `T`, Cr, medium, temperature, dataset, rep) |>
+              rename(C.wt=C, T.wt=`T`, Cr.wt=Cr),
+            join_by(medium, temperature, dataset, rep)) |>
+  group_by(medium, temperature, strain, genotype, dataset) |>
+  summarise(`T.mu`=mean(`T`)/60, `T.sd`=sd(`T`)/60,
+            C.mu=mean(C)/60, C.sd=sd(C)/60,
+            Cr.mu=mean(Cr), Cr.sd=sd(Cr),
+            dT.mu=mean(`T` - T.wt)/60, dT.sd=sd(`T` - T.wt)/60,
+            dT.p=t.test(`T`, T.wt, paired=TRUE)$p.value,
+            dC.mu=T.mu*mean(Cr - Cr.wt), dC.sd=T.mu*sd(Cr - Cr.wt),
+            dC.p=t.test(Cr, Cr.wt, paired=TRUE)$p.value,
+            dI.mu=mean(dI)/60, dI.sd=sd(dI)/60,
+            .groups = "drop") |>
+  arrange(dataset, medium, temperature, genotype) |>
+  reframe(medium,
+          `$^\\circ$C`=temperature,
+          genotype,
+          `T [min]`=if_else(genotype=="WT",
+                            paste0("$", signif(`T.mu`, 3), " \\pm ", signif(`T.sd`, 2), "$"),
+                            paste0("$\\text{WT}", sprintf("%+.2g", `dT.mu`),
+                                   " \\pm ", signif(`dT.sd`, 2), "$",
+                                   if_else(dT.p <= 0.1, " (", stars.pval(dT.p), ")", ""))
+                            ),
+          `C [min]`=if_else(genotype=="WT",
+                            paste0("$", signif(C.mu, 3), " \\pm ", signif(C.sd, 2), "$"),
+                            paste0("$\\text{WT}", sprintf("%+.2g", dC.mu),
+                                   " \\pm ", signif(dC.sd, 2), "$",
+                                   if_else(dC.p <= 0.1, " (", stars.pval(dC.p), ")", ""))
+                            ),
+          `C/T`=paste0("$", signif(Cr.mu, 2), " \\pm ", signif(Cr.sd, 1), "$"),
+          `$\\Delta I$ [min]`=if_else(is.na(dI.mu), "",
+                                paste0("$", signif(dI.mu, 2), " \\pm ", signif(dI.sd, 1), "$"))) |>
+  knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
+  cat()
+```
+
+
+# Replisome velocity
 
 ## Initiation, merging and termination events
 
@@ -318,8 +398,7 @@ p.vt.db22 <- VT |>
   scale_color_manual(breaks=c("Bhat et al. 2022 / Pflug et al. 2024", "VeloGP"),
                      values=c("cornflowerblue", "black")) +
   labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="") +
-  theme(legend.position = "bottom",
-        legend.spacing.y = unit(5, "pt"))
+  theme(legend.position = "bottom")
 ggsave("../plots/velogp-vt-bhat2022.pdf", p.vt.db22, width=7, height=1.5)
 p.vt.db22
 ```
@@ -347,8 +426,7 @@ p.vt <- VT |>
   scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
                      values=c(19, 1, 17, 15)) +
   scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
-                     values=c('red4', 'olivedrab', 'cornflowerblue')) +
-  theme(legend.position = "right")
+                     values=c('red4', 'olivedrab', 'cornflowerblue'))
 ggsave("../plots/velogp-vt.pdf", p.vt, width=7, height=3.5)
 p.vt
 ```
@@ -411,8 +489,7 @@ p.nrep.db22 <- VT.cycle |>
                        values=c(19, 1, 17, 15)) +
     scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                        values=c('red4', 'olivedrab', 'cornflowerblue')) +
-    theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"),
-          legend.position="right")
+    theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"))
 ggsave("../plots/velogp-nrep-bhat2022.pdf", p.nrep.db22, width=7, height=2)
 p.nrep.db22
 ```
@@ -442,8 +519,7 @@ p.nrep <- VT.cycle |>
                        values=c(19, 1, 17, 15)) +
     scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                        values=c('red4', 'olivedrab', 'cornflowerblue')) +
-    theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"),
-          legend.position="right")
+    theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"))
 ggsave("../plots/velogp-nrep.pdf", p.nrep, width=7, height=2.5)
 p.nrep
 ```
@@ -473,8 +549,7 @@ p.vtot.db22 <- VT.cycle |>
     scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
                        values=c(19, 1, 17, 15)) +
     scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
-                       values=c('red4', 'olivedrab', 'cornflowerblue')) +
-    theme(legend.position = "right")
+                       values=c('red4', 'olivedrab', 'cornflowerblue'))
 ggsave("../plots/velogp-vtot-bhat2022.pdf", p.vtot.db22, width=7, height=3)
 p.vtot.db22
 ```
@@ -502,8 +577,7 @@ p.vtot <- VT.cycle |>
     scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
                        values=c(19, 1, 17, 15)) +
     scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
-                       values=c('red4', 'olivedrab', 'cornflowerblue')) +
-    theme(legend.position = "right")
+                       values=c('red4', 'olivedrab', 'cornflowerblue'))
 ggsave("../plots/velogp-vtot.pdf", p.vtot, width=7, height=4)
 p.vtot
 ```
@@ -525,8 +599,7 @@ p.v_vs_r.db22 <- VT.cycle |>
     geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
     geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
-    scale_color_continuous(palette="viridis") +
-    theme(legend.position = "right")
+    scale_color_continuous(palette="viridis")
 ggsave("../plots/velogp-v_vs_r-bhat2022.pdf", p.v_vs_r.db22, width=7, height=3.5)
 p.v_vs_r.db22
 ```
@@ -547,14 +620,13 @@ p.v_vs_r <- VT.cycle |>
     geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
     geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
-    scale_color_continuous(palette="viridis") +
-    theme(legend.position = "right")
+    scale_color_continuous(palette="viridis")
 ggsave("../plots/velogp-v_vs_r.pdf", p.v_vs_r, width=7, height=5)
 p.v_vs_r
 ```
 ### Plot temperatures 17 and 37 degrees, LB_2023 dataset only
 
-```{r echo=FALSE, fig.height=2, fig.width=7}
+```{r echo=FALSE, fig.height=1.5, fig.width=7}
 p.v_vs_r.combined <- VT.cycle |>
   filter(dataset=="LB_2023") |>
   mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
@@ -569,9 +641,8 @@ p.v_vs_r.combined <- VT.cycle |>
     geom_smooth(aes(y=v.tot / (v0 * active.replisomes), color=genotype),
                 method="lm", formula=y~x, se=FALSE, linetype="63", linewidth=0.75) +
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
-    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
-    theme(legend.position = "right")
-ggsave("../plots/velogp-v_vs_r-combined.pdf", p.v_vs_r.combined, width=7, height=2)
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS)
+ggsave("../plots/velogp-v_vs_r-combined.pdf", p.v_vs_r.combined, width=7, height=1.5)
 p.v_vs_r.combined
 ```
 
@@ -593,8 +664,7 @@ p.v_vs_r.combined.alltemps <- VT.cycle |>
     geom_smooth(aes(y=v.tot / (v0 * active.replisomes), color=genotype),
                 method="lm", formula=y~x, se=FALSE, linetype="63", linewidth=0.75) +
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
-    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
-    theme(legend.position = "right")
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS)
 ggsave("../plots/velogp-v_vs_r-combined-alltemps.pdf", p.v_vs_r.combined.alltemps, width=7, height=2)
 p.v_vs_r.combined.alltemps
 ```
@@ -655,8 +725,7 @@ ggplot() +
                    color=gene), fun.data = mean_se, position=position_jitter(width=0.15)) +
   geom_vline(xintercept=5.5, linetype="dotted", color="lightgrey") +
   labs(x="", y=expression("rel. delay ("*Delta*t / `T`*")"), color="") +
-  theme(axis.text.x = element_text(angle=20, hjust=1.0),
-        legend.position = "right")
+  theme(axis.text.x = element_text(angle=20, hjust=1.0))
 ggsave("../plots/velogp-rrnaH.pdf", p.rrH, width=3, height=2)
 p.rrH
 ```
@@ -770,8 +839,7 @@ p.rrna.circ.db22 <- VX |>
     scale_color_gradient(low=TEMPERATURE.COLORS["17°C"], high=TEMPERATURE.COLORS["37°C"], breaks=c(17, 22, 27, 32, 37)) +
     labs(x="", y=expression("rel. delay " * (Delta*t/`T`) * " [%]"),
          color="") +
-    theme(legend.position = "right",
-          legend.box.background = element_blank(),
+    theme(legend.box.background = element_blank(),
           legend.background = element_blank(),
           legend.box.margin = margin(-10,0,0,0, "pt"),
           panel.grid.major.y = element_line(color="lightgrey", linetype="11"),
