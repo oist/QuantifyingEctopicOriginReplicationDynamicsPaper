@@ -53,3 +53,13 @@ rsync \
 	--exclude="*" \
 	"$host:/bucket/PigolottiU/florian-pflug/Deepak/meta/" \
 	"$dir/data/meta/DB_2022/"
+
+rsync \
+	-rL \
+	--progress \
+	--include="results/"\
+	--include="results/*/"\
+	--include="*.velogp*.pdf" \
+	--exclude="*" \
+	"$host:/bucket/PigolottiU/florian-pflug/EctopicOrigin/" \
+	"$dir/plots/velogp/"
