@@ -9,6 +9,7 @@ output: html_notebook
 library(tidyverse)
 library(ggpubr)
 library(ggh4x)
+library(patchwork)
 library(gtools)
 
 theme_set(
@@ -257,11 +258,12 @@ TIMING <- VT |>
             dI=if ("2nd initiation" %in% event)
               t[event=="2nd initiation"]-t[event=="initiation"]
             else NA,
+            v0=first(v0),
             .groups = "drop")
 ```
 
 
-```{r fig.height=1.5, fig.width=7, message=FALSE}
+```{r fig.height=2, fig.width=7, message=FALSE}
 p.C_vs_T <- TIMING |>
   mutate(dataset=recode_values(dataset,
                                 "LB_2023" ~ "this study",
@@ -273,11 +275,35 @@ p.C_vs_T <- TIMING |>
     geom_smooth(aes(color=genotype), se=FALSE, method="lm", linetype="solid", linewidth=0.5) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     labs(x="doubling time [min]", y="C period [min]", color="", shape="") +
-    theme(axis.text.x = element_text(angle=45, hjust=1.0),
+    guides(shape=guide_none(), color=guide_none()) +
+    theme(legend.position = "right",
+          legend.justification = "bottom",
+          axis.title.x = element_blank(),
+          axis.text.x = element_blank())
+p.v0_vs_T <- TIMING |>
+  mutate(dataset=recode_values(dataset,
+                                "LB_2023" ~ "this study",
+                                "DB_2022" ~ "Bhat 2022")) |>
+  ggplot(aes(x=`T`/60, y=v0)) +
+    facet_grid2(cols=vars(paste0(temperature, "°C")),
+                scales="free", independent = "all", render_empty=FALSE) +
+    geom_point(aes(color=genotype, shape=dataset)) +
+    geom_smooth(aes(color=genotype), se=FALSE, method="lm", linetype="solid", linewidth=0.5) +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    labs(x="doubling time [min]", y=expression(v[0]*" [bp/s]"), color="", shape="") +
+    theme(axis.text.x = element_text(angle=30, hjust=1.0),
           legend.position = "right",
-          legend.justification = "bottom")
-ggsave("../plots/velogp-C_vs_T.pdf", p.C_vs_T, width=7, height=1.5)
-p.C_vs_T
+          legend.justification = "bottom",
+          strip.placement = "inside",
+          strip.text = element_blank(),
+          strip.background = element_blank(),
+          axis.title.x = element_text(margin = margin(t = -4, unit="pt")))
+p.C_v0_vs_T <-
+  p.C_vs_T /
+  p.v0_vs_T &
+  plot_layout(guides = "collect")
+ggsave("../plots/velogp-C_v0_vs_T.pdf", p.C_v0_vs_T, width=7, height=2)
+p.C_v0_vs_T
 ```
 
 
@@ -298,27 +324,29 @@ TIMING |>
             dT.p=t.test(`T`, T.wt, paired=TRUE)$p.value,
             dC.mu=T.mu*mean(Cr - Cr.wt), dC.sd=T.mu*sd(Cr - Cr.wt),
             dC.p=t.test(Cr, Cr.wt, paired=TRUE)$p.value,
+            v0.mu=mean(v0), v0.sd=sd(v0),
             dI.mu=mean(dI)/60, dI.sd=sd(dI)/60,
             .groups = "drop") |>
   arrange(dataset, medium, temperature, genotype) |>
-  reframe(medium,
-          `$^\\circ$C`=temperature,
+  reframe(`$^\\circ$C`=temperature,
           genotype,
-          `T [min]`=if_else(genotype=="WT",
+          `$T$ [min]`=if_else(genotype=="WT",
                             paste0("$", signif(`T.mu`, 3), " \\pm ", signif(`T.sd`, 2), "$"),
                             paste0("$\\text{WT}", sprintf("%+.2g", `dT.mu`),
                                    " \\pm ", signif(`dT.sd`, 2), "$",
-                                   if_else(dT.p <= 0.1, " (", stars.pval(dT.p), ")", ""))
+                                   if_else(dT.p <= 0.1, paste0(" (", stars.pval(dT.p), ")"), ""))
                             ),
-          `C [min]`=if_else(genotype=="WT",
+          `$C$ [min]`=if_else(genotype=="WT",
                             paste0("$", signif(C.mu, 3), " \\pm ", signif(C.sd, 2), "$"),
                             paste0("$\\text{WT}", sprintf("%+.2g", dC.mu),
                                    " \\pm ", signif(dC.sd, 2), "$",
-                                   if_else(dC.p <= 0.1, " (", stars.pval(dC.p), ")", ""))
+                                   if_else(dC.p <= 0.1, paste0(" (", stars.pval(dC.p), ")"), ""))
                             ),
-          `C/T`=paste0("$", signif(Cr.mu, 2), " \\pm ", signif(Cr.sd, 1), "$"),
+          `$C/T$`=paste0("$", signif(Cr.mu, 2), " \\pm ", signif(Cr.sd, 1), "$"),
+          `$v_0$`=paste0("$", signif(v0.mu, 3), " \\pm ", signif(v0.sd, 2), "$"),
           `$\\Delta I$ [min]`=if_else(is.na(dI.mu), "",
-                                paste0("$", signif(dI.mu, 2), " \\pm ", signif(dI.sd, 1), "$"))) |>
+                                      paste0("$", signif(dI.mu, 2), " \\pm ",
+                                             signif(dI.sd, 1), "$"))) |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
   cat()
 ```
@@ -405,7 +433,7 @@ p.vt.db22
 
 ### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
 
-```{r echo=FALSE, fig.height=3.5, fig.width=7}
+```{r echo=FALSE, fig.height=3, fig.width=7}
 p.vt <- VT |>
   filter(dataset=="LB_2023", active.siblings > 0) |>
  ggplot() +
@@ -427,7 +455,7 @@ p.vt <- VT |>
                      values=c(19, 1, 17, 15)) +
   scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                      values=c('red4', 'olivedrab', 'cornflowerblue'))
-ggsave("../plots/velogp-vt.pdf", p.vt, width=7, height=3.5)
+ggsave("../plots/velogp-vt.pdf", p.vt, width=7, height=3)
 p.vt
 ```
 
@@ -462,7 +490,36 @@ VT.cycle <- VT |>
   })
 ```
 
-## Plot no. of replisomes over cell-cycle
+## Plot no. of forks active for a single round of replication
+
+### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
+
+```{r echo=FALSE, fig.height=2.5, fig.width=7}
+p.nrep.oneround <- VT |>
+  filter(dataset=="LB_2023") |>
+  group_by(temperature) |>
+  filter(t <= max(replicationtime)*1.05) |>
+  ggplot() +
+    facet_grid(cols=vars(paste(temperature, "°C")), rows=vars(genotype), scales="free_x") +
+    geom_line(aes(x=t/60, y=active.siblings, group=sample_idx)) +
+    labs(y="active sibling forks", x=expression("time [min]"), shape="") +
+    scale_y_continuous(limits=c(0, 4), breaks=c(0, 2, 4), minor_breaks = c(1,3),
+                       expand = expansion(add=c(1.5, 1.5))) +
+    geom_point(
+      data=VT.siblingevents |>
+        filter(dataset=="LB_2023") |>
+        group_by(dataset, temperature, genotype, event) |>
+        summarise(t=median(t)),
+      aes(x=t/60, y=0, shape=event), size=1.5, color="olivedrab") +
+    scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
+                       values=c(19, 1, 17, 15)) +
+    theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"))
+ggsave("../plots/velogp-nrep-oneround.pdf", p.nrep, width=7, height=2.5)
+p.nrep.oneround
+```
+
+
+## Plot no. of forks over cell-cycle
 
 ### Wildtype in LB medium at 17, 22, 27, 32, 37 degrees (Bhat et al., 2022)
 
@@ -472,7 +529,7 @@ p.nrep.db22 <- VT.cycle |>
   ggplot() +
     facet_wrap(vars(paste(temperature, "°C")), scales="free") +
     geom_line(aes(x=t/doublingtime, y=active.replisomes, group=sample_idx)) +
-    labs(y="active replisomes", x=expression("time "*(t/`T`)), color="", shape="") +
+    labs(y="active forks", x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
     lims(x=c(0, 1)) +
     scale_y_continuous(limits=c(0, 8), breaks=c(0, 4, 8), minor_breaks = c(2, 6, 10),
                        expand = expansion(add=c(1.5, 1.5))) +
@@ -502,7 +559,7 @@ p.nrep <- VT.cycle |>
   ggplot() +
     facet_grid(cols=vars(paste(temperature, "°C")), rows=vars(genotype), scales="free") +
     geom_line(aes(x=t/doublingtime, y=active.replisomes, group=sample_idx)) +
-    labs(y="active replisomes", x=expression("time "*(t/`T`)), color="", shape="") +
+    labs(y="active replisomes", x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
     lims(x=c(0, 1)) +
     scale_y_continuous(limits=c(0, 12), breaks=c(0, 4, 8, 12), minor_breaks = c(2, 6, 10),
                        expand = expansion(add=c(1.5, 1.5))) +

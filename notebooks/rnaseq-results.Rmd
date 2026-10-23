@@ -246,7 +246,7 @@ GENES.DE <- FOLDCHANGES |> filter(FDR <= FDR.THRESHOLD)
 
 At a false discovery rate of `r FDR.THRESHOLD` we find `r GENES.DE |> filter(genotype=="+oriX") |> nrow()` differentially expressed genes for +oriX, and `r GENES.DE |> filter(genotype=="+oriZ") |> nrow()` DE genes for +oriZ. The following plot shows all differentially expressed genes, colored according to whether the differential expression seems to concur with the DNA abundance difference.
 
-```{r echo=FALSE, fig.height=2, fig.width=5}
+```{r echo=FALSE, fig.height=3, fig.width=5}
 p.de <- GENES.DE |>
   ggplot(aes(x=pos/1e6, y=logFC, color=(ifelse(concordant, "concordant gene", "discordant gene")))) +
     geom_point(shape=4) +
@@ -263,13 +263,13 @@ p.de <- GENES.DE |>
     theme(legend.position="bottom", legend.margin = margin(-5, 0, 0, 0),
           legend.background = element_blank(), legend.box = "horizontal",
           plot.margin = unit(c(5,5,5,5), "pt"))
-ggsave("../plots/rnaseq-de.pdf", p.de, height=2, width=5)
+ggsave("../plots/rnaseq-de.pdf", p.de, height=3, width=5)
 p.de
 ```
 
 The following plot shows the correlation between DNA and RNA abundance ratios (both in log-space) for genes with a log2 foldchange between -2 and 2.
 
-```{r echo=FALSE, fig.height=2, fig.width=2}
+```{r echo=FALSE, fig.height=3, fig.width=2}
 p.corr <- FOLDCHANGES |>
   filter(abs(logFC) <= 2) |>
   ggplot(aes(y=logFC, x=logq.centered, color=genotype)) +
@@ -279,7 +279,7 @@ p.corr <- FOLDCHANGES |>
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     labs(y=expression("mRNA abd. " * log[2]* " f.c."), x=expression("DNA abd. " * log[2]* " f.c."), color="") +
     theme(legend.position = "bottom")
-ggsave("../plots/rnaseq-corr.pdf", p.corr, height=2, width=2)
+ggsave("../plots/rnaseq-corr.pdf", p.corr, height=3, width=2)
 p.corr
 ```
 
