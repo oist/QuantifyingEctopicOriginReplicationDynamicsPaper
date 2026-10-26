@@ -488,6 +488,8 @@ VT.cycle <- VT |>
                 active.replisomes=sum(active.siblings * replisome.factor * 2 **generation, na.rm=TRUE)) |>
       filter(t >= 0, t <= key$doublingtime)
   })
+
+save(file="../data/summary/VT.cycle.rd", VT.cycle)
 ```
 
 ## Plot no. of forks active for a single round of replication
@@ -514,7 +516,7 @@ p.nrep.oneround <- VT |>
     scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
                        values=c(19, 1, 17, 15)) +
     theme(panel.grid.major.y = element_line(color="lightgrey", linetype="dotted"))
-ggsave("../plots/velogp-nrep-oneround.pdf", p.nrep, width=7, height=2.5)
+ggsave("../plots/velogp-nrep-oneround.pdf", p.nrep.oneround, width=7, height=2.5)
 p.nrep.oneround
 ```
 
@@ -529,7 +531,7 @@ p.nrep.db22 <- VT.cycle |>
   ggplot() +
     facet_wrap(vars(paste(temperature, "°C")), scales="free") +
     geom_line(aes(x=t/doublingtime, y=active.replisomes, group=sample_idx)) +
-    labs(y="active forks", x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
+    labs(y=expression("forks "*r(t)), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
     lims(x=c(0, 1)) +
     scale_y_continuous(limits=c(0, 8), breaks=c(0, 4, 8), minor_breaks = c(2, 6, 10),
                        expand = expansion(add=c(1.5, 1.5))) +
@@ -559,7 +561,7 @@ p.nrep <- VT.cycle |>
   ggplot() +
     facet_grid(cols=vars(paste(temperature, "°C")), rows=vars(genotype), scales="free") +
     geom_line(aes(x=t/doublingtime, y=active.replisomes, group=sample_idx)) +
-    labs(y="active replisomes", x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
+    labs(y=expression("forks "*r(t)), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
     lims(x=c(0, 1)) +
     scale_y_continuous(limits=c(0, 12), breaks=c(0, 4, 8, 12), minor_breaks = c(2, 6, 10),
                        expand = expansion(add=c(1.5, 1.5))) +
@@ -651,8 +653,8 @@ p.v_vs_r.db22 <- VT.cycle |>
     facet_wrap(vars(paste(temperature, "°C")), scales="free", axes="all", ncol=2) +
     lims(y=c(0, 1.5)) +
     labs(color=expression("time "*(t/`T`)),
-         x=expression("active forks per volume "*(R/2^{t/T})),
-         y=expression("relative velocity per fork "*(V["tot"](t)/(R*v[0])))) +
+         x=expression("forks per volume "*(R(t)==r(t)/2^{t/T})),
+         y=expression("relative velocity per fork "*(V["tot"](t)/(v[0]*r(t))))) +
     geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
     geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
@@ -672,8 +674,8 @@ p.v_vs_r <- VT.cycle |>
                scales="free", axes="all") +
     lims(y=c(0, 1.5)) +
     labs(color=expression("time "*(t/`T`)),
-         x=expression("active forks per volume "*(R/2^{t/T})),
-         y=expression("relative velocity per fork "*(V["tot"](t)/(R*v[0])))) +
+         x=expression("forks per volume "*(R(t)==r(t)/2^{t/T})),
+         y=expression("relative velocity per fork "*(V["tot"](t)/(v[0]*r(t))))) +
     geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
     geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
@@ -681,6 +683,7 @@ p.v_vs_r <- VT.cycle |>
 ggsave("../plots/velogp-v_vs_r.pdf", p.v_vs_r, width=7, height=5)
 p.v_vs_r
 ```
+
 ### Plot temperatures 17 and 37 degrees, LB_2023 dataset only
 
 ```{r echo=FALSE, fig.height=1.5, fig.width=7}
@@ -690,10 +693,11 @@ p.v_vs_r.combined <- VT.cycle |>
   filter(m >= 1) |>
   ggplot(aes(x=m)) +
     facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
-    labs(x=expression("active forks per volume "*(R/2^{t/T})),
-         y=expression("fork velocity "*(V["tot"](t)/(R*v[0]))),
+    labs(x=expression("active forks per volume "*(R(t)==r(t)/2^{t/T})),
+         y=expression("fork velocity "*(V["tot"](t)/(v[0]*r(t)))*"  "),
          color="") +
-    geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype, group=paste(genotype, rep, active.replisomes, active.siblings.g0)),
+    geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype,
+                  group=paste(dataset, genotype, rep, active.replisomes, active.siblings.g0)),
               show.legend=FALSE, linetype="solid", alpha=0.4) +
     geom_smooth(aes(y=v.tot / (v0 * active.replisomes), color=genotype),
                 method="lm", formula=y~x, se=FALSE, linetype="63", linewidth=0.75) +
@@ -713,10 +717,11 @@ p.v_vs_r.combined.alltemps <- VT.cycle |>
   filter(m >= 1) |>
   ggplot(aes(x=m)) +
     facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
-    labs(x=expression("active forks per volume "*(R/2^{t/T})),
-         y=expression("fork velocity "*(V["tot"](t)/(R*v[0]))),
+    labs(x=expression("active forks per volume "*(R(t)==r(t)/2^{t/T})),
+         y=expression("fork velocity "*(V["tot"](t)/(v[0]*r(t)))*"  "),
          color="") +
-    geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype, group=paste(genotype, rep, active.replisomes, active.siblings.g0)),
+    geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype,
+                  group=paste(dataset, genotype, rep, active.replisomes, active.siblings.g0)),
               show.legend=FALSE, linetype="solid", alpha=0.4) +
     geom_smooth(aes(y=v.tot / (v0 * active.replisomes), color=genotype),
                 method="lm", formula=y~x, se=FALSE, linetype="63", linewidth=0.75) +
