@@ -1,0 +1,152 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+# Setup
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+library(tidyverse)
+library(ggpubr)
+library(ggh4x)
+library(patchwork)
+library(gtools)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_rect(fill="grey95"),
+    strip.text = element_text(size=8),
+    legend.position = "right",
+    legend.justification = "center",
+    legend.spacing = unit(0, "pt"),
+    legend.box.spacing = unit(2, "pt"),
+    legend.box.margin = margin(t=0, r=0, b=0, l=4, unit="pt"),
+    legend.margin = margin(0, 0, 0, 0, unit="pt"),
+    legend.key.height = unit(8, "pt"))
+)
+
+options(scipen=0)
+
+STRAIN.GENOTYPE <- c(
+  `MG1655`="WT",
+  `RCe504`="+oriZ", `RCe567`="+oriZ -tus",
+  `JD1181`="+oriX", `JD1203`="+oriX -tus")
+
+STRAIN.COLORS <- c(
+  `MG1655`="#2E4057",
+  `RCe504`="#66A182", `RCe567`="#EDAE49",
+  `JD1181`="#D1495B", `JD1203`="#A882DD"
+)
+
+TEMPERATURE.COLORS <- c(
+  `17°C`="cornflowerblue",
+  `37°C`="indianred1"
+)
+
+GENOTYPE.COLORS <- STRAIN.COLORS
+names(GENOTYPE.COLORS) <- STRAIN.GENOTYPE[names(GENOTYPE.COLORS)]
+```
+
+```{r}
+a.steady <- function(p, ...) {
+  pp <- list(...)
+  p[names(pp)] <- pp
+  Qp <- with(p, RNR * vr / vp) # [M], excess RNR capacity per mol of forks
+  with(p, (kappa*B / 2) * (
+    sqrt((4*Kp*Qp/(M*kappa*B)) + (1 - Qp/M) ** 2) - (1 - Qp/M)
+  ))
+}
+
+RNR_activity.steady <- function(p, ...) {
+  pp <- list(...)
+  p[names(pp)] <- pp
+  with(p, 1 / (1 + a.steady(p, M, ...) / (kappa * B)))
+}
+
+vfork.steady <- function(p, ...) {
+  pp <- list(...)
+  p[names(pp)] <- pp
+  with(p, vp * a.steady(p, M) / (a.steady(p, M) + Kp))
+}
+```
+
+
+```{r}
+PARAMS <- local({
+  V = 1e-15 # [L]
+  Kp = 10e-6 # [M], DNAP Km
+  M1 = 1 / (6e23 * V) # [M], 1 copy / cell
+  vr = 10 # [1/s], RNR Vmax
+  B = 5e-3 # [M], rNDP pool size,
+  kappa = 0.001 # [1], 
+  as.list(environment())
+})
+
+M.plot <- seq(from=1, to=12, length.out=100) / (6e23 * PARAMS$V)
+ggplot(tibble(M=M.plot, vt=vfork.steady(PARAMS, M=M.plot, vp=1500, RNR=1000 * PARAMS$M1))) +
+  geom_line(aes(x=M, y=vt))
+```
+
+
+```{r}
+load("../data/summary/VT.cycle.rd")
+
+VT.model <- VT.cycle |>
+  filter(medium=="LB") |>
+  mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
+  filter(m >= 1) |>
+  group_by(temperature) |>
+  group_modify(function (group, key) {
+    group_wt <- group |> filter(genotype=="WT")
+    tibble(m=seq(from=min(group$m), to=max(group$m), length.out=100),
+           v0=median(group_wt$v0),
+           vp=v0*2,
+           #m.mean=mean(group_wt$active.replisomes),
+           RNR_expression=mean(group_wt$replicationtime/group_wt$doublingtime),
+           RNR_per_initiation = 500,
+           RNR_copies=RNR_expression * RNR_per_initiation,
+           RNR=RNR_copies * PARAMS$M1,
+           M=m * PARAMS$M1,
+           dNTP_steady=a.steady(PARAMS, M=M, vp=vp, RNR=RNR),
+           RNR_activity=RNR_activity.steady(PARAMS, M=M, vp=vp, RNR=RNR),
+           vt=vfork.steady(PARAMS, M=M, vp=vp, RNR=RNR))
+  })
+```
+
+```{r}
+VT.model |>
+  group_by(temperature) |>
+  slice_head() |>
+  select(temperature, v0, vp, RNR_copies, RNR_activity) |>
+  mutate(across(everything(), function(x) signif(x, digits=3)))
+```
+
+
+
+```{r echo=FALSE, fig.height=1.5, fig.width=7}
+p.v_vs_r.model <- VT.cycle |>
+  filter(medium=="LB") |>
+  mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
+  ggplot(aes(x=m)) +
+    facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
+    labs(x=expression("active forks per volume "*(R(t)==r(t)/2^{t/T})),
+         y=expression("fork velocity "*(V["tot"](t)/(v[0]*r(t)))*"  "),
+         color="") +
+    geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype,
+                  group=paste(dataset, genotype, rep, active.replisomes, active.siblings.g0)),
+              show.legend=TRUE, linetype="solid", alpha=0.4) +
+    geom_line(data=VT.model, aes(y=vt/v0), linetype="63", linewidth=0.75) +
+    guides(color=guide_legend(override.aes=list(alpha=1.0))) +
+    scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS)
+ggsave("../plots/velogp-v_vs_r-model.pdf", p.v_vs_r.model, width=7, height=1.5)
+p.v_vs_r.model
+```
+
