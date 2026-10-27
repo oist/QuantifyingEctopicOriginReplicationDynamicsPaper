@@ -272,7 +272,8 @@ p.C_vs_T <- TIMING |>
     facet_grid2(cols=vars(paste0(temperature, "°C")),
                 scales="free", independent = "all", render_empty=FALSE) +
     geom_point(aes(color=genotype, shape=dataset)) +
-    geom_smooth(aes(color=genotype), se=FALSE, method="lm", linetype="solid", linewidth=0.5) +
+    geom_smooth(aes(color=genotype), se=FALSE, method="lm", formula=y~0+x,
+                linetype="solid", linewidth=0.5) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     labs(x="doubling time [min]", y="C period [min]", color="", shape="") +
     guides(shape=guide_none(), color=guide_none()) +
@@ -288,7 +289,8 @@ p.v0_vs_T <- TIMING |>
     facet_grid2(cols=vars(paste0(temperature, "°C")),
                 scales="free", independent = "all", render_empty=FALSE) +
     geom_point(aes(color=genotype, shape=dataset)) +
-    geom_smooth(aes(color=genotype), se=FALSE, method="lm", linetype="solid", linewidth=0.5) +
+    geom_smooth(aes(color=genotype), se=FALSE, method="lm", formula=y~0+I(1/x),
+                linetype="solid", linewidth=0.5) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     labs(x="doubling time [min]", y=expression(v[0]*" [bp/s]"), color="", shape="") +
     theme(axis.text.x = element_text(angle=30, hjust=1.0),
@@ -764,6 +766,8 @@ RRNA <- c(
 VX.full <- SAMPLES |>
   filter(!is.na(vx_file)) |>
   group_by(sample_idx) |>
+  left_join(VT |> group_by(sample_idx) |> summarise(replicationtime=first(replicationtime)),
+            join_by(sample_idx)) |>
   group_modify(function (group, key) {
     bind_cols(group |> select(-ends_with("_file")),
               read_tsv(group$vx_file, show_col_types = FALSE))
@@ -862,22 +866,31 @@ ORIC <- TICKS |> filter(label=="oriC") |> pull(pos)
 GLEN <- max(ABUNDANCE |> pull(pos))
 
 R.MAX <- 40
+
+STALLS <- VX |>
+  mutate(genotype=factor(genotype, levels=c("+oriX", "+oriZ", "WT", "+oriX -tus", "+oriZ -tus")),
+         group=if_else(!is.na(rrna), rrna, name)) |>
+  group_by(dataset, temperature, genotype, medium, chr, group, sample_idx) |>
+  summarise(delay=sum(delay_s/replicationtime),
+            pos=mean((begin+end)/2),
+            pos.min=min(begin),
+            pos.max=max(begin),
+            rrna=rrna[1],
+            name=if_else(is.na(rrna), name[1], NA),
+            .groups="drop") |>
+  group_by(dataset, temperature, genotype, medium, chr, group) |>
+  summarise(delay.mean=mean(delay),
+            delay.sd=sd(delay),
+            pos=first(pos), pos.min=first(pos.min), pos.max=first(pos.max),
+            rrna=first(rrna), name=first(name),
+            .groups="drop")
 ```
 
 
 ```{r echo=FALSE, fig.height=2.5, fig.width=3}
-p.rrna.circ.db22 <- VX |>
+p.rrna.circ.db22 <- STALLS |>
   filter(dataset=="DB_2022") |>
-  mutate(genotype=factor(genotype, levels=c("+oriX", "+oriZ", "WT", "+oriX -tus", "+oriZ -tus")),
-         group=if_else(!is.na(rrna), rrna, name)) |>
-  group_by(temperature, genotype, medium, chr, group) |>
-  summarise(delay=mean(delay_s/doublingtime),
-            pos=mean((begin+end)/2),
-            pos.sd=sd((begin+end)/2),
-            rrna=rrna[1],
-            name=name[1],
-            .groups="drop") |>
-  ggplot(aes(x=pos/1e6, y=100*delay, xend=pos/1e6, color=temperature)) +
+  ggplot(aes(x=pos/1e6, y=100*delay.mean, xend=pos/1e6, color=temperature)) +
     facet_wrap(vars(genotype), nrow=2, axes="all_x") +
     coord_radial(theta="x", start=-2*pi*(ORIC/GLEN),
                  expand=FALSE, inner.radius=0.1,
@@ -899,7 +912,7 @@ p.rrna.circ.db22 <- VX |>
     scale_y_continuous(breaks=c(0,1,10,R.MAX), limits=c(0, 5*R.MAX),
                        transform=scales::transform_pseudo_log(sigma=0.1)) +
     scale_color_gradient(low=TEMPERATURE.COLORS["17°C"], high=TEMPERATURE.COLORS["37°C"], breaks=c(17, 22, 27, 32, 37)) +
-    labs(x="", y=expression("rel. delay " * (Delta*t/`T`) * " [%]"),
+    labs(x="", y=expression("delay relative to C period " * (Delta*t/C) * " [%]"),
          color="") +
     theme(legend.box.background = element_blank(),
           legend.background = element_blank(),
@@ -912,19 +925,11 @@ p.rrna.circ.db22
 ```
 
 
+
 ```{r echo=FALSE, fig.height=5, fig.width=7}
-p.rrna.circ <- VX |>
+p.rrna.circ <- STALLS |>
   filter(dataset=="LB_2023") |>
-  mutate(genotype=factor(genotype, levels=c("+oriX", "+oriZ", "WT", "+oriX -tus", "+oriZ -tus")),
-         group=if_else(!is.na(rrna), rrna, name)) |>
-  group_by(temperature, genotype, medium, chr, group) |>
-  summarise(delay=mean(delay_s/doublingtime),
-            pos=mean((begin+end)/2),
-            pos.sd=sd((begin+end)/2),
-            rrna=rrna[1],
-            name=name[1],
-            .groups="drop") |>
-  ggplot(aes(x=pos/1e6, y=100*delay, xend=pos/1e6, color=paste0(temperature, "°C"))) +
+  ggplot(aes(x=pos/1e6, y=100*delay.mean, xend=pos/1e6, color=paste0(temperature, "°C"))) +
     facet_wrap(vars(genotype), nrow=2, axes="all_x") +
     coord_radial(theta="x", start=-2*pi*(ORIC/GLEN),
                  expand=FALSE, inner.radius=0.1,
@@ -942,10 +947,10 @@ p.rrna.circ <- VX |>
     geom_segment(aes(xend=pos/1e6, yend=0), linewidth=0.25) +
     geom_point() +
     scale_x_continuous(limits=c(0, GLEN/1e6)) +
-    scale_y_continuous(breaks=c(0,1,10,R.MAX), limits=c(0, 5*R.MAX),
+    scale_y_continuous(breaks=c(0,1,10, 40), limits=c(0, 5*R.MAX),
                        transform=scales::transform_pseudo_log(sigma=0.1)) +
     scale_color_manual(breaks=names(TEMPERATURE.COLORS), values=TEMPERATURE.COLORS) +
-    labs(x="", y=expression("rel. delay " * (Delta*t/`T`) * " [%]"),
+    labs(x="", y=expression("delay relative to C period " * (Delta*t/C) * " [%]"),
          color="") +
     theme(legend.position = c(0.8, 0.2),
           legend.box.background = element_blank(),
@@ -956,5 +961,28 @@ p.rrna.circ <- VX |>
           panel.spacing.y = unit(10, "pt"))
 ggsave("../plots/velogp-rrna-circ.pdf", p.rrna.circ, width=7, height=5)
 p.rrna.circ
+```
+
+```{r}
+STALLS |>
+  filter(dataset=="LB_2023") |>
+  pivot_wider(id_cols=c("dataset", "temperature", "medium", "group", "rrna", "name", "pos", "pos.min", "pos.max"),
+              names_from="genotype", values_from=c("delay.mean", "delay.sd"),
+              names_sep=".") |>
+  arrange(group, temperature) |>
+  reframe(
+    `$^\\circ$C`=temperature,
+    gene=if_else(!is.na(rrna), paste0("rrna", rrna), name),
+    WT=if_else(`delay.mean.WT` == 0.0, "--", sprintf("%.2f $\\pm$ %.1f", `delay.mean.WT`*100, `delay.sd.WT`*100)),
+    `+oriX`=if_else(`delay.mean.+oriX` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.mean.+oriX`*100, `delay.sd.+oriX`*100)),
+    `+oriX -tus`=if_else(`delay.mean.+oriX -tus` == 0.0, "--",
+                         sprintf("%.2f $\\pm$ %.2f", `delay.mean.+oriX -tus`*100, `delay.sd.+oriX -tus`*100)),
+    `+oriZ`=if_else(`delay.mean.+oriZ` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.mean.+oriZ`*100, `delay.sd.+oriZ`*100)),
+    `+oriZ -tus`=if_else(`delay.mean.+oriZ -tus` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.mean.+oriZ -tus`*100, `delay.sd.+oriZ -tus`*100)),
+  ) |>
+  knitr::kable(booktabs=TRUE, escape=FALSE)
 ```
 

@@ -274,7 +274,7 @@ p.corr <- FOLDCHANGES |>
   filter(abs(logFC) <= 2) |>
   ggplot(aes(y=logFC, x=logq.centered, color=genotype)) +
     geom_point(shape=4, alpha=0.5) +
-    stat_smooth(geom="borderline", bordercolor="black", linewidth=1, borderwidth=0.25) +
+    stat_smooth(method="loess", formula=y~x, geom="borderline", bordercolor="black", linewidth=1, borderwidth=0.25) +
     geom_abline(intercept=0, slope=1, linetype="dashed", color="black") +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     labs(y=expression("mRNA abd. " * log[2]* " f.c."), x=expression("DNA abd. " * log[2]* " f.c."), color="") +
@@ -292,13 +292,13 @@ GENES.DE |>
   filter((((pos >= 1.1e6) & (pos <= 1.2e6)) |
           ((pos >= 1.95e6) & (pos <= 2.05e6))) &
          (logFC < -5)) |>
-  arrange(pos) |>
   group_by(gene, pos) |>
   reframe(
     logFC=paste0(genotype, "=", signif(logFC, 2), collapse=" "),
     logCPM=paste0(genotype, "=", signif(logCPM, 2), collapse=" ")
   ) |>
-  knitr::kable()
+  arrange(pos) |>
+  knitr::kable(booktabs = TRUE, escape=FALSE)
 ```
 
 ## Differentia expression not caused by gene dosage
@@ -311,6 +311,7 @@ Amongst these genes, the follow gene ontology terms are enriched:
 
 ```{r echo=FALSE}
 GO.SIG <- GENES.DE |>
+  filter(concordant==FALSE) |>
   group_by(genotype) |>
   group_modify(function (group, key) {
     goana(de=group$EntrezID, FDR=FDR.THRESHOLD, species="EcK12")
@@ -328,7 +329,8 @@ GO.SIG |>
                                            " p=", signif(P.DE[genotype=="+oriZ"], 2))
          else "-"
   ) |>
-  knitr::kable()
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
+  cat()
 ```
 
 ### Enriched pathways
@@ -337,16 +339,19 @@ Amongst the genes which are differentially expressed in the direction opposite t
 
 ```{r echo=FALSE}
 PATHWAYS.SIG <- GENES.DE |>
+  filter(concordant==FALSE) |>
   group_by(genotype) |>
   group_modify(function (group, key) {
-    kegga(de=group |> mutate(id=gsub("gene-", "", Geneid)) |> pull(id),
-          FDR=FDR.THRESHOLD,
-          species="EcK12", species.KEGG="eco")
+    r <- kegga(de=group |> mutate(id=gsub("gene-", "", Geneid)) |> pull(id),
+               FDR=FDR.THRESHOLD,
+               species="EcK12", species.KEGG="eco")
+    r$Pathway.id <- substring(rownames(r), 4)
+    r
   })
 
 PATHWAYS.SIG |>
   arrange(Pathway, P.DE, genotype) |>
-  filter(P.DE <= 1e-3) |>
+  filter(P.DE <= 1e-6) |>
   group_by(Pathway) |>
   reframe(
     oriX=if(any(genotype=="+oriX")) paste0(DE[genotype=="+oriX"], "/", N[genotype=="+oriX"],
@@ -356,5 +361,42 @@ PATHWAYS.SIG |>
                                            " p=", signif(P.DE[genotype=="+oriZ"], 2))
          else "-"
   ) |>
-  knitr::kable()
+  knitr::kable(booktabs=TRUE, escape=FALSE)
 ```
+
+
+```{r}
+library(pathview)
+
+dummy <- PATHWAYS.SIG |>
+  arrange(Pathway, P.DE, genotype) |>
+  filter(P.DE <= 1e-6) |>
+  group_by(genotype, Pathway, Pathway.id) |>
+  group_map(function (group, key) {
+    dge <- if (key$genotype=="+oriX")
+      JD1181.DGE
+    else if (key$genotype=="+oriZ")
+      RCe504.DGE
+    else
+      NULL
+    
+    suffix <- paste0(str_replace_all(key$Pathway, " ", "_"), ".", substring(key$genotype, 2))
+    message("Processing pathway ", key$Pathway, " (", key$Pathway.id, ") for ", key$genotype)
+    pathview(gene.data   = dge |> mutate(id=substring(Geneid, 6)) |> pull(logFC, name=id),
+             pathway.id  = key$Pathway.id,
+             species     = "eco",
+             gene.idtype = "kegg",
+             same.layer  = FALSE,
+             kegg.dir    = "../data/kegg/",
+             out.suffix  = suffix,
+             limit       = list(gene = 2), # color scale from -2 to +2 log2FC
+             low = "blue", mid = "grey90", high = "red")
+    fn <- paste0("eco", key$Pathway.id, ".", suffix, ".png")
+    fn.out <- paste0("../plots/kegg/", fn)
+    
+    message("Moving ", fn, " to ", fn.out)
+    file.rename(fn, fn.out)
+    NULL
+  })
+```
+

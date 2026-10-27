@@ -108,10 +108,9 @@ VT.model <- VT.cycle |>
     tibble(m=seq(from=min(group$m), to=max(group$m), length.out=100),
            v0=median(group_wt$v0),
            vp=v0*2,
-           #m.mean=mean(group_wt$active.replisomes),
-           RNR_expression=mean(group_wt$replicationtime/group_wt$doublingtime),
-           RNR_per_initiation = 500,
-           RNR_copies=RNR_expression * RNR_per_initiation,
+           forks.mean=mean(group_wt$m),
+           RNR_copies_per_fork = 300,
+           RNR_copies_per_cell=forks.mean * RNR_per_initiation,
            RNR=RNR_copies * PARAMS$M1,
            M=m * PARAMS$M1,
            dNTP_steady=a.steady(PARAMS, M=M, vp=vp, RNR=RNR),
@@ -125,6 +124,13 @@ VT.model |>
   group_by(temperature) |>
   slice_head() |>
   select(temperature, v0, vp, RNR_copies, RNR_activity) |>
+  
+  reframe(
+    `$^\\circ$C`=temperature,
+    `$v_0$ [bp/s]`=v0,
+    `$v_p$ [bp/s]`=v0,
+    
+  )
   mutate(across(everything(), function(x) signif(x, digits=3)))
 ```
 
