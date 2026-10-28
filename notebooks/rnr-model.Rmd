@@ -54,84 +54,116 @@ GENOTYPE.COLORS <- STRAIN.COLORS
 names(GENOTYPE.COLORS) <- STRAIN.GENOTYPE[names(GENOTYPE.COLORS)]
 ```
 
-```{r}
+```{r include=FALSE}
 a.steady <- function(p, ...) {
   pp <- list(...)
   p[names(pp)] <- pp
-  Qp <- with(p, RNR * vr / vp) # [M], excess RNR capacity per mol of forks
+  Q <- with(p, S * vr / vp) # [M], excess RNR capacity per mol of forks
   with(p, (kappa*B / 2) * (
-    sqrt((4*Kp*Qp/(M*kappa*B)) + (1 - Qp/M) ** 2) - (1 - Qp/M)
+    sqrt((4*Kp*Q/(R*kappa*B)) + (1 - Q/R) ** 2) - (1 - Q/R)
   ))
 }
 
 RNR_activity.steady <- function(p, ...) {
   pp <- list(...)
   p[names(pp)] <- pp
-  with(p, 1 / (1 + a.steady(p, M, ...) / (kappa * B)))
+  with(p, 1 / (1 + a.steady(p) / (kappa * B)))
 }
 
 vfork.steady <- function(p, ...) {
   pp <- list(...)
   p[names(pp)] <- pp
-  with(p, vp * a.steady(p, M) / (a.steady(p, M) + Kp))
+  with(p, vp * a.steady(p) / (a.steady(p) + Kp))
 }
 ```
 
 
-```{r}
+```{r include=FALSE}
 PARAMS <- local({
   V = 1e-15 # [L]
   Kp = 10e-6 # [M], DNAP Km
   M1 = 1 / (6e23 * V) # [M], 1 copy / cell
-  vr = 10 # [1/s], RNR Vmax
+  vr = 7 # [1/s], RNR Vmax
   B = 5e-3 # [M], rNDP pool size,
   kappa = 0.001 # [1], 
   as.list(environment())
 })
+```
 
-M.plot <- seq(from=1, to=12, length.out=100) / (6e23 * PARAMS$V)
-ggplot(tibble(M=M.plot, vt=vfork.steady(PARAMS, M=M.plot, vp=1500, RNR=1000 * PARAMS$M1))) +
-  geom_line(aes(x=M, y=vt))
+```{r echo=FALSE, fig.height=1, fig.width=3}
+VP.EXAMPLE <- 1500
+EXAMPLE <- tibble(
+  R=seq(from=0.00001, to=12, length.out=1000) / (6e23 * PARAMS$V),
+  r=R/PARAMS$M1,
+  vt=vfork.steady(PARAMS, R=R, vp=1500, S=1000 * PARAMS$M1),
+  s_over_R=RNR_activity.steady(PARAMS, R=R, vp=VP.EXAMPLE, S=1000 * PARAMS$M1),
+  dNTP_pool=a.steady(PARAMS, R=R, vp=VP.EXAMPLE, S=1000 * PARAMS$M1)
+)
+
+p.v_vs_R_example <-
+  (ggplot(EXAMPLE) +
+    geom_line(aes(x=r, y=dNTP_pool)) +
+    lims(y=c(0, 1e-4)) +
+    labs(x=expression("forks per volume"), y="dNTP pool") |
+  ggplot(EXAMPLE) +
+    geom_line(aes(x=r, y=s_over_R)) +
+    lims(y=c(0, 1)) +
+    labs(x=expression("forks per volume"), y="active RNR") +
+    geom_hline(aes(yintercept=1), linetype="dotted") |
+  ggplot(EXAMPLE) +
+    geom_line(aes(x=r, y=vt)) +
+    lims(y=c(0, VP.EXAMPLE)) +
+    labs(x=expression("forks per volume"), y="fork velocity") +
+    geom_hline(aes(yintercept=VP.EXAMPLE), linetype="dotted")) +
+  plot_layout(axis_titles="collect") &
+  theme(axis.text.x = element_blank(),
+        axis.text.y = element_blank(),
+        axis.title.x = element_text(margin=margin(t=7, unit="pt")),
+        plot.margin = margin(0,0,0,0))
+ggsave("../plots/rnr-model-example.pdf", p.v_vs_R_example, width=3, height=1)
+p.v_vs_R_example
 ```
 
 
-```{r}
+```{r include=FALSE}
 load("../data/summary/VT.cycle.rd")
 
 VT.model <- VT.cycle |>
   filter(medium=="LB") |>
-  mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
-  filter(m >= 1) |>
+  mutate(R=active.replisomes / (2 ** (t/doublingtime))) |>
+  filter(R >= 1) |>
   group_by(temperature) |>
   group_modify(function (group, key) {
     group_wt <- group |> filter(genotype=="WT")
-    tibble(m=seq(from=min(group$m), to=max(group$m), length.out=100),
+    tibble(R=seq(from=min(group$R), to=max(group$R), length.out=100),
            v0=median(group_wt$v0),
            vp=v0*2,
-           forks.mean=mean(group_wt$m),
-           RNR_copies_per_fork = 300,
-           RNR_copies_per_cell=forks.mean * RNR_per_initiation,
-           RNR=RNR_copies * PARAMS$M1,
-           M=m * PARAMS$M1,
-           dNTP_steady=a.steady(PARAMS, M=M, vp=vp, RNR=RNR),
-           RNR_activity=RNR_activity.steady(PARAMS, M=M, vp=vp, RNR=RNR),
-           vt=vfork.steady(PARAMS, M=M, vp=vp, RNR=RNR))
+           R.mean=mean(group_wt$R),
+           RNR_copies_per_V_per_fork = 300,
+           RNR_copies_per_V=R.mean * RNR_copies_per_V_per_fork,
+           S=RNR_copies_per_V,
+           dNTP_steady=a.steady(PARAMS, R=R, vp=vp, S=S),
+           RNR_activity=RNR_activity.steady(PARAMS, R=R, vp=vp, S=S),
+           vt=vfork.steady(PARAMS, R=R, vp=vp, S=S))
   })
 ```
 
-```{r}
+```{r echo=FALSE}
 VT.model |>
   group_by(temperature) |>
   slice_head() |>
-  select(temperature, v0, vp, RNR_copies, RNR_activity) |>
-  
+  select(temperature, v0, vp, RNR_copies_per_cell, RNR_activity) |>
+  ungroup() |>
   reframe(
     `$^\\circ$C`=temperature,
-    `$v_0$ [bp/s]`=v0,
-    `$v_p$ [bp/s]`=v0,
-    
-  )
-  mutate(across(everything(), function(x) signif(x, digits=3)))
+    `$V$`=sprintf("%e", V),
+
+    `RNR [copies/V]`=round(RNR_copies_per_V),
+    `RNR-ATP [%]`=round(100*RNR_activity),
+    `$v_0$ [bp/s]`=round(v0),
+    `$v_p$ [bp/s]`=round(vp)
+  ) |>
+  knitr::kable()
 ```
 
 
@@ -139,11 +171,11 @@ VT.model |>
 ```{r echo=FALSE, fig.height=1.5, fig.width=7}
 p.v_vs_r.model <- VT.cycle |>
   filter(medium=="LB") |>
-  mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
-  ggplot(aes(x=m)) +
+  mutate(R=active.replisomes / (2 ** (t/doublingtime))) |>
+  ggplot(aes(x=R)) +
     facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
     labs(x=expression("active forks per volume "*(R(t)==r(t)/2^{t/T})),
-         y=expression("fork velocity "*(V["tot"](t)/(v[0]*r(t)))*"  "),
+         y=expression(atop("fork velocity", "("*V["tot"](t)/(v[0]*r(t))*")")),
          color="") +
     geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype,
                   group=paste(dataset, genotype, rep, active.replisomes, active.siblings.g0)),
@@ -152,7 +184,7 @@ p.v_vs_r.model <- VT.cycle |>
     guides(color=guide_legend(override.aes=list(alpha=1.0))) +
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS)
-ggsave("../plots/velogp-v_vs_r-model.pdf", p.v_vs_r.model, width=7, height=1.5)
+ggsave("../plots/rnr-model-v_vs_r.pdf", p.v_vs_r.model, width=7, height=1.5)
 p.v_vs_r.model
 ```
 
