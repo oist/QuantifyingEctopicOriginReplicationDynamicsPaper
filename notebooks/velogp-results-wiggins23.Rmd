@@ -1,0 +1,273 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+# Setup
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+library(tidyverse)
+library(ggpubr)
+library(ggh4x)
+library(patchwork)
+library(gtools)
+library(kableExtra)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_rect(fill="grey95"),
+    strip.text = element_text(size=8),
+    legend.position = "right",
+    legend.justification = "center",
+    legend.spacing = unit(0, "pt"),
+    legend.box.spacing = unit(2, "pt"),
+    legend.box.margin = margin(t=0, r=0, b=0, l=4, unit="pt"),
+    legend.margin = margin(0, 0, 0, 0, unit="pt"),
+    legend.key.height = unit(8, "pt"))
+)
+
+options(scipen=0)
+```
+
+# Annotations
+
+```{r include=FALSE}
+ANNOTATIONS <- read_tsv("../data/meta/origins.vibrio.bed", show_col_types=FALSE,
+                        col_names = c("chr", "begin", "end", "label", "score", "strand"))
+```
+
+```{r echo=FALSE}
+ANNOTATIONS |>
+  knitr::kable()
+```
+
+# Samples
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+RESULTS.DIR <- "../data/results"
+META.DIR <- "../data/meta"
+
+STRAIN.COLORS <- c(
+  `MG1655`="#2E4057",
+  `RCe504`="#66A182", `RCe567`="#EDAE49",
+  `JD1181`="#D1495B", `JD1203`="#A882DD"
+)
+
+# List of strain, temperature and replicate combinations we have data for
+SAMPLES <- bind_rows(
+    expand.grid(
+      dataset="Wiggins2023",
+      medium=c("M9", "LB"),
+      strain=c("WT", "MCH1"),
+      rep=c(1,2,3),
+      velogp=c("m1-0.2"))
+  )|>
+  mutate(
+    sample_idx=1:n()) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
+    pattern <- if (group$dataset[1] == "Wiggins2023")
+      paste0("Vc_", group$strain[1], "_", group$medium[1], "_Exp_", group$rep[1])
+    else error("Unknown dataset ", group$dataset[1])
+    files <- list.files(path=dataset.dir, pattern=paste0(pattern, ".*"),
+                        include.dirs=FALSE, full.names=FALSE)
+    sample <- if (length(files) > 0) {
+      m <- regexpr(pattern, files)
+      s <- unique(substr(files, m, attr(m, "match.length")))
+      print(s)
+      if (length(s) == 1) s[1] else NA
+    } else NA
+    abd_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".abd.gz")
+    vt_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".vt.gz")
+    vx_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".vx.gz")
+    group |> mutate(
+      sample=sample,
+      abd_file=if (file.exists(abd_file)) abd_file else NA,
+      vt_file=if (file.exists(vt_file)) vt_file else NA,
+      vx_file=if (file.exists(vx_file)) vx_file else NA
+    )
+  }) |>
+  group_by(dataset) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(META.DIR, "/", key$dataset)
+    gr.path <- paste0(dataset.dir, "/growthrates.tab")
+    if (!file.exists(gr.path))
+      return(group)
+    gr.tab <- group |>
+      left_join(read_tsv(gr.path, col_names=c("sample", "growthrate"), show_col_types=FALSE),
+                join_by(sample))
+  }) |>
+  ungroup() |>
+  mutate(doublingtime = log(2) * 3600 / growthrate)
+
+VELOGP <- "m1-0.2"
+```
+
+```{r echo=FALSE}
+SAMPLES |>
+  filter(velogp==VELOGP) |>
+  select(dataset, medium, strain, rep, velogp) |>
+  knitr::kable()
+```
+
+## Load data
+
+```{r include=FALSE}
+# Load abundance data
+ABUNDANCE.full <- SAMPLES |>
+  filter(!is.na(abd_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$abd_file, show_col_types = FALSE))
+  }) |>
+  group_by(sample_idx) |>
+  mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs))
+
+ABUNDANCE <- ABUNDANCE.full |>
+  filter(velogp==VELOGP)
+```
+
+```{r include=FALSE}
+VT.full <- SAMPLES |>
+  filter(!is.na(vt_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$vt_file, show_col_types = FALSE))
+  }) |>
+  mutate(
+    v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
+    active.siblings=rowSums(across(matches("^((ori[C2])|(origin_of_replication1))[+-]$"),
+                                   ~ if_else(!is.na(.x), .x==1, 0))),
+    replicationtime=max(t[active.siblings > 0]),
+    event=case_when(t == 0                            ~ "initiation",
+                    diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
+                    t == replicationtime              ~ "termination",
+                    diff(c(active.siblings, 0)) == -2 ~ "1st merge",
+                    .default = NA),
+  ) |>
+  group_by(sample_idx) |>
+  mutate(i_t=(1:n())[order(t)]) |>
+  ungroup()
+
+VT <- VT.full |>
+  filter(velogp == VELOGP)
+```
+
+# DNA abundance
+
+## Plot DNA abundances
+
+```{r echo=FALSE, fig.height=3, fig.width=7, warning=FALSE}
+CHR_OFFSETS <- c(
+  `NZ_LT906614.1`=0,
+  `NZ_LT906615.1`=3e6,
+  `NZ_LT906614.1_MCH1`=0
+)
+
+p.abd <- ABUNDANCE |>
+  filter(dataset=="Wiggins2023") |>
+  mutate(pos.mapped = CHR_OFFSETS[as.character(chr)] + pos) |>
+ggplot() +
+  facet_wrap(vars(strain)) +
+  geom_point(aes(x=pos.mapped/1e6, y=p_obs, group=sample, shape="data"), color="grey", size=0.2) +
+  geom_line(aes(x=pos.mapped/1e6, y=p_pred, color=medium, group=paste(sample, chr))) +
+  lims(y=c(0.20, 1.05)) +
+  labs(x="genomic location (x) [Mbb]", y="obs. P(x)", color="temperature", shape="", color="") +
+  scale_shape_manual(breaks=c("data"), values=c(4)) +
+  guides(shape=guide_legend(override.aes=list(alpha=1.0, size=1.0))) +
+  theme(legend.position = c(0.8, 0.2),
+        legend.margin = margin(0,0,0,0),legend.spacing.y=unit(0, "pt"),
+        legend.box.margin = margin(5, 0, 0, 0, unit="pt"),
+        legend.box = "vertical",
+        legend.title = element_blank(),
+        legend.spacing = unit(0, "pt"),
+        legend.key.spacing.y = unit(0, "pt"),
+        legend.key.height = unit(10, "pt"))
+ggsave("../plots/wiggins23/velogp-wiggins23-abd.pdf", p.abd, width=7, height=3)
+p.abd
+```
+
+
+# Doubling times and C period
+
+```{r include=FALSE}
+TIMING <- VT |>
+  filter(event %in% c("initiation", "2nd initiation", "termination")) |>
+  group_by(sample_idx, dataset, sample, medium, strain, rep) |>
+  summarise(`T`=first(doublingtime),
+            C=t[event=="termination"]-t[event=="initiation"],
+            Cr=C/`T`,
+            dI=if ("2nd initiation" %in% event)
+              t[event=="2nd initiation"]-t[event=="initiation"]
+            else NA,
+            v0=first(v0),
+            .groups = "drop")
+```
+
+
+# Replisome velocity
+
+## Initiation, merging and termination events
+
+```{r include=FALSE}
+VT.siblingevents <- VT |>
+  filter(!is.na(event)) |>
+  select(sample_idx, dataset, sample, medium, strain,
+         rep, velogp, growthrate, doublingtime, replicationtime, t,
+         v0, vt, vt_stderr, event, active.siblings)
+
+VT.cycle.events <- VT.siblingevents |>
+  cross_join(tibble(generation=c(-1, 0, 1))) |>
+  mutate(t=t + doublingtime * generation) |>
+  filter(t >= 0.0, t <= replicationtime)
+
+VT.cycle.events.median <- VT.cycle.events |> 
+  group_by(dataset, medium, strain, velogp,
+           active.siblings, generation, event) |>
+  summarise(t.rel=median(t/doublingtime),
+            doublingtime=median(doublingtime),
+            .groups = "drop") |>
+  mutate(t=t.rel * doublingtime)
+```
+
+## Plot $v(t)$
+
+### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
+
+```{r echo=FALSE, fig.height=2.5, fig.width=7}
+p.vt <- VT |>
+  filter(dataset=="Wiggins2023", active.siblings > 0) |>
+ ggplot() +
+  facet_grid(cols=vars(medium), rows=vars(strain), scales="free", axes="all_y") +
+  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
+  geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
+  geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  scale_y_log10(limits=c(0.35, 2.3)) +
+  labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
+  geom_point(
+    data=VT.cycle.events.median |>
+      filter(dataset=="Wiggins2023") |>
+      mutate(generation=recode_values(generation,
+                                      -1 ~ "previous gen.",
+                                      0 ~ "current gen.",
+                                      1 ~ "next gen.")),
+    aes(x=t/doublingtime, y=0.5, shape=event, color=generation), size=1.5) +
+  scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
+                     values=c(19, 1, 17, 15)) +
+  scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
+                     values=c('red4', 'olivedrab', 'cornflowerblue'))
+ggsave("../plots/wiggins23/velogp-wiggins23-vt.pdf", p.vt, width=7, height=2.5)
+p.vt
+```
+
+
