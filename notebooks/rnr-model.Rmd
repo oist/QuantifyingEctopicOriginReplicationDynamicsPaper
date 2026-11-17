@@ -152,18 +152,20 @@ VT.model <- VT.cycle |>
 VT.model |>
   group_by(temperature) |>
   slice_head() |>
-  select(temperature, v0, vp, RNR_copies_per_cell, RNR_activity) |>
   ungroup() |>
   reframe(
     `$^\\circ$C`=temperature,
-    `$V$`=sprintf("%e", V),
-
-    `RNR [copies/V]`=round(RNR_copies_per_V),
-    `RNR-ATP [%]`=round(100*RNR_activity),
-    `$v_0$ [bp/s]`=round(v0),
+    `$V$ [L]`=sprintf("%.0e", PARAMS$V),
+    `NTP ($B$) [mM]`=1000*PARAMS$B,
+    `RNR ($S$) [copies/V]`=round(RNR_copies_per_V),
+    `$\\kappa$`=sprintf("%.0e", PARAMS$kappa),
+    `RNR-ATP [\\%]`=round(100*RNR_activity),
+    `$v_r$ [NPT/s]`=round(PARAMS$vr),
+    `$K_p$ [$\\mu$M]`=sprintf("%d", 1e6*PARAMS$Kp),
     `$v_p$ [bp/s]`=round(vp)
   ) |>
-  knitr::kable()
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
+  cat()
 ```
 
 
