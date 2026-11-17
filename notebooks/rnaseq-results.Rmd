@@ -234,30 +234,80 @@ FOLDCHANGES <- FOLDCHANGES |>
   group_by(genotype) |>
   group_modify(function (group, key) {
     ratio <- ABUNDANCE.RATIO |> filter(genotype==key$genotype)
-    q.fun <- approxfun(ratio$pos, ratio$q)
+    # rule=2 extends q constantly to the few genes beyond the outermost bins
+    q.fun <- approxfun(ratio$pos, ratio$q, rule=2)
     group |> mutate(q=q.fun(pos))
   }) |>
-  mutate(logq.centered = log2(q) - mean(log2(q), na.rm=TRUE),
-         concordant = sign(logq.centered) == sign(logFC) & (abs(logFC) <= 2)) |>
+  # Center log q like the library-size normalization centers logFC
+  mutate(logq.centered = log2(q) - mean(log2(q))) |>
   ungroup()
 
-GENES.DE <- FOLDCHANGES |> filter(FDR <= FDR.THRESHOLD)
+# Test whether the DNA abundance change explains the expression change. We
+# refit the NB GLM with the gene- and strain-specific log q as an additional
+# offset for the mutant samples. The mutant-vs-WT coefficient then measures the
+# expression change *beyond* the change in gene dosage (logFC - log2 q), and
+# testing it against zero tests H0: "expression change = dosage change".
+# Since the design has one coefficient per strain, the offset shifts the
+# coefficients but not the fitted values, so dispersions are unaffected.
+LOGQ <- FOLDCHANGES |>
+  select(strain, Geneid, logq.centered) |>
+  pivot_wider(names_from=strain, values_from=logq.centered)
+LOGQ.MATRIX <- sapply(as.character(DGE$samples$strain), function(s) {
+  if (s == "MG1655")
+    rep(0, nrow(DGE))
+  else
+    LOGQ[[s]][match(DGE$genes$Geneid, LOGQ$Geneid)]
+})
+stopifnot(!anyNA(LOGQ.MATRIX))
+
+DGE.Q <- DGE
+DGE.Q$offset <- expandAsMatrix(getOffset(DGE), dim(DGE)) + log(2) * LOGQ.MATRIX
+DESIGN.Q <- model.matrix(~0 + group, data=DGE.Q$samples)
+colnames(DESIGN.Q) <- levels(DGE.Q$samples$group)
+FIT.Q <- glmQLFit(DGE.Q, DESIGN.Q)
+
+DOSAGE.TESTS <- bind_rows(lapply(c("RCe504", "JD1181"), function(s) {
+  qlf <- glmQLFTest(FIT.Q, contrast=makeContrasts(contrasts=paste0(s, "-MG1655"),
+                                                  levels=DESIGN.Q))
+  tibble(strain=s, Geneid=qlf$genes$Geneid,
+         logFC.resid=qlf$table$logFC, PValue.resid=qlf$table$PValue)
+}))
+
+FOLDCHANGES <- FOLDCHANGES |>
+  left_join(DOSAGE.TESTS, join_by(strain, Geneid))
+
+# Among the DE genes, call a gene discordant if its expression change differs
+# significantly from the dosage change (BH-adjusted within DE genes of each
+# genotype), and concordant otherwise.
+GENES.DE <- FOLDCHANGES |>
+  filter(FDR <= FDR.THRESHOLD) |>
+  group_by(genotype) |>
+  mutate(FDR.resid = p.adjust(PValue.resid, method="BH"),
+         concordant = FDR.resid > FDR.THRESHOLD,
+         # Split discordant genes by whether the expression change exceeds
+         # (amplified) or falls short of (repressed) the dosage change q
+         class = factor(case_when(concordant ~ "concordant",
+                                  logFC.resid > 0 ~ "amplified",
+                                  TRUE ~ "repressed"),
+                        levels=c("concordant", "amplified", "repressed"))) |>
+  ungroup()
 ```
 
-At a false discovery rate of `r FDR.THRESHOLD` we find `r GENES.DE |> filter(genotype=="+oriX") |> nrow()` differentially expressed genes for +oriX, and `r GENES.DE |> filter(genotype=="+oriZ") |> nrow()` DE genes for +oriZ. The following plot shows all differentially expressed genes, colored according to whether the differential expression seems to concur with the DNA abundance difference.
+At a false discovery rate of `r FDR.THRESHOLD` we find `r GENES.DE |> filter(genotype=="+oriX") |> nrow()` differentially expressed genes for +oriX, and `r GENES.DE |> filter(genotype=="+oriZ") |> nrow()` DE genes for +oriZ. For each DE gene we then test whether its expression change differs significantly from the change in DNA abundance at its locus, by refitting the negative binomial GLM with the (centered) DNA abundance ratio as an additional offset. DE genes for which this test is not significant (FDR `r FDR.THRESHOLD`, adjusted within the DE genes) are called *concordant*, i.e. their differential expression is consistent with being caused by the change in gene dosage; the remaining DE genes are called *discordant*. Discordant genes are further split into *amplified* genes, whose expression change exceeds the DNA abundance change ($\log_2 \mathrm{FC} > \log_2 q$), and *repressed* genes, whose expression change falls short of it ($\log_2 \mathrm{FC} < \log_2 q$). The following plot shows all differentially expressed genes, colored by this classification.
 
 ```{r echo=FALSE, fig.height=3, fig.width=5}
 p.de <- GENES.DE |>
-  ggplot(aes(x=pos/1e6, y=logFC, color=(ifelse(concordant, "concordant gene", "discordant gene")))) +
+  ggplot(aes(x=pos/1e6, y=logFC, color=class)) +
     geom_point(shape=4) +
     geom_line(aes(y=logq.centered, linetype="q"), color="black") +
     geom_text(data=GENES.DE |> count(genotype),
               aes(x=0, y=-10, label=paste0("n=", n)), color="black", hjust=0, vjust=0.0, size=2.5) +
     facet_grid(rows=vars(genotype)) +
-    geom_hline(yintercept=c(-2, 2), linetype="22", linewidth=0.25, color="black") +
     scale_y_continuous(transform = scales::transform_modulus(p=0.05), breaks=c(-10, -5, -2, 0, 2, 5, 10)) +
     scale_linetype_manual(values="solid", breaks="q", labels=expression(" DNA abd. " * log[2]* " fold change")) +
-    scale_color_manual(breaks=c("concordant gene", "discordant gene"), values=c("skyblue", "darkgrey")) +
+    scale_color_manual(breaks=c("concordant", "amplified", "repressed"),
+                       labels=c("concordant gene", "amplified gene", "repressed gene"),
+                       values=c("skyblue", "forestgreen", "firebrick")) +
     guides(color=guide_legend(nrow=1)) +
     labs(color="", linetype="", y=expression("mRNA abd. " * log[2] * " fold change"), x="genomic location [Mbp]") +
     theme(legend.position="bottom", legend.margin = margin(-5, 0, 0, 0),
@@ -301,66 +351,83 @@ GENES.DE |>
   knitr::kable(booktabs = TRUE, escape=FALSE)
 ```
 
-## Differentia expression not caused by gene dosage
+## Differential expression not caused by gene dosage
 
-For oriX there are `r GENES.DE |> filter(genotype=="+oriX", concordant==FALSE) |> nrow()` genes and for oriZ `r GENES.DE |> filter(genotype=="+oriZ", concordant==FALSE) |> nrow()` whose differential expression does is not concordant with the DNA abundance ratio.
+For oriX there are `r GENES.DE |> filter(genotype=="+oriX", concordant==FALSE) |> nrow()` genes and for oriZ `r GENES.DE |> filter(genotype=="+oriZ", concordant==FALSE) |> nrow()` whose expression change differs significantly from the DNA abundance ratio at their locus. Of these, `r GENES.DE |> filter(genotype=="+oriX", class=="amplified") |> nrow()` (oriX) and `r GENES.DE |> filter(genotype=="+oriZ", class=="amplified") |> nrow()` (oriZ) are amplified, i.e. change more than their DNA abundance, and `r GENES.DE |> filter(genotype=="+oriX", class=="repressed") |> nrow()` (oriX) and `r GENES.DE |> filter(genotype=="+oriZ", class=="repressed") |> nrow()` (oriZ) are repressed, i.e. change less than their DNA abundance.
 
 ### Enriched Gene Ontology terms
 
-Amongst these genes, the follow gene ontology terms are enriched:
+Enrichment is tested separately for the amplified and the repressed genes of each strain. Amongst these genes, the following gene ontology terms are enriched:
 
 ```{r echo=FALSE}
+ENRICHMENT.P.THRESHOLD <- 1e-6
+
+# Background for the enrichment tests: all genes that passed the expression
+# filter and were tested for DE, not all annotated genes
+UNIVERSE.ENTREZ <- DGE$genes$EntrezID
+UNIVERSE.KEGG <- gsub("gene-", "", DGE$genes$Geneid)
+
+# Tabulate significant terms with one "DE/N p=..." column per genotype and
+# class, and "-" where the term is not significant
+enrichment.table <- function(sig, ...) {
+  columns <- expand.grid(class=c("amplified", "repressed"),
+                         genotype=c("+oriX", "+oriZ")) |>
+    with(paste(substring(genotype, 2), class))
+  sig |>
+    filter(P.DE <= ENRICHMENT.P.THRESHOLD) |>
+    mutate(column=factor(paste(substring(genotype, 2), class), levels=columns),
+           value=paste0(DE, "/", N, " p=", signif(P.DE, 2))) |>
+    ungroup() |>
+    select(..., column, value) |>
+    pivot_wider(names_from=column, values_from=value, values_fill="-",
+                names_expand=TRUE) |>
+    select(..., all_of(columns)) |>
+    arrange(...)
+}
+
 GO.SIG <- GENES.DE |>
-  filter(concordant==FALSE) |>
-  group_by(genotype) |>
+  filter(class != "concordant") |>
+  group_by(genotype, class) |>
   group_modify(function (group, key) {
-    goana(de=group$EntrezID, FDR=FDR.THRESHOLD, species="EcK12")
+    goana(de=group$EntrezID, universe=UNIVERSE.ENTREZ, species="EcK12")
   })
 
-GO.SIG |>
-  arrange(Ont, P.DE, genotype) |>
-  filter(P.DE <= 1e-6) |>
-  group_by(Ont, Term) |>
-  reframe(
-    oriX=if(any(genotype=="+oriX")) paste0(DE[genotype=="+oriX"], "/", N[genotype=="+oriX"],
-                                           " p=", signif(P.DE[genotype=="+oriX"], 2))
-         else "-",
-    oriZ=if(any(genotype=="+oriZ")) paste0(DE[genotype=="+oriZ"], "/", N[genotype=="+oriZ"],
-                                           " p=", signif(P.DE[genotype=="+oriZ"], 2))
-         else "-"
-  ) |>
+tab.go.sig <- GO.SIG |>
+  enrichment.table(Ont, Term)
+
+tab.go.sig |>
   knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  cat()
+  cat(file="../plots/rnaseq-go.tex")
+
+tab.go.sig |>
+  knitr::kable(booktabs=TRUE, escape=FALSE) 
 ```
 
 ### Enriched pathways
 
-Amongst the genes which are differentially expressed in the direction opposite to the DNA abundance ratio, the following gene ontology terms are enriched:
+Amongst these genes, the following KEGG pathways are enriched:
 
 ```{r echo=FALSE}
 PATHWAYS.SIG <- GENES.DE |>
-  filter(concordant==FALSE) |>
-  group_by(genotype) |>
+  filter(class != "concordant") |>
+  group_by(genotype, class) |>
   group_modify(function (group, key) {
     r <- kegga(de=group |> mutate(id=gsub("gene-", "", Geneid)) |> pull(id),
-               FDR=FDR.THRESHOLD,
+               universe=UNIVERSE.KEGG,
                species="EcK12", species.KEGG="eco")
     r$Pathway.id <- substring(rownames(r), 4)
     r
   })
 
-PATHWAYS.SIG |>
-  arrange(Pathway, P.DE, genotype) |>
-  filter(P.DE <= 1e-6) |>
-  group_by(Pathway) |>
-  reframe(
-    oriX=if(any(genotype=="+oriX")) paste0(DE[genotype=="+oriX"], "/", N[genotype=="+oriX"],
-                                           " p=", signif(P.DE[genotype=="+oriX"], 2))
-         else "-",
-    oriZ=if(any(genotype=="+oriZ")) paste0(DE[genotype=="+oriZ"], "/", N[genotype=="+oriZ"],
-                                           " p=", signif(P.DE[genotype=="+oriZ"], 2))
-         else "-"
-  ) |>
+tab.pathway.sig <- PATHWAYS.SIG |>
+  enrichment.table(Pathway)
+
+tab.pathway.sig |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
+  cat(file="../plots/rnaseq-pathway.tex")
+
+
+tab.pathway.sig |>
   knitr::kable(booktabs=TRUE, escape=FALSE)
 ```
 
@@ -369,8 +436,8 @@ PATHWAYS.SIG |>
 library(pathview)
 
 dummy <- PATHWAYS.SIG |>
-  arrange(Pathway, P.DE, genotype) |>
-  filter(P.DE <= 1e-6) |>
+  filter(P.DE <= ENRICHMENT.P.THRESHOLD) |>
+  # One map per genotype and pathway, even if enriched in both classes
   group_by(genotype, Pathway, Pathway.id) |>
   group_map(function (group, key) {
     dge <- if (key$genotype=="+oriX")
