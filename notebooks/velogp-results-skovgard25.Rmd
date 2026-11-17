@@ -10,6 +10,7 @@ library(tidyverse)
 library(ggpubr)
 library(ggh4x)
 library(patchwork)
+library(ggnewscale)
 library(gtools)
 library(kableExtra)
 
@@ -150,9 +151,11 @@ VT.full <- SAMPLES |>
   }) |>
   mutate(
     v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
-    active.siblings=rowSums(across(matches("^((ori[C2])|(origin_of_replication1))[+-]$"),
+    active.siblings=rowSums(across(matches("^ori[CX][+-]$"),
                                    ~ if_else(!is.na(.x), .x==1, 0))),
     replicationtime=max(t[active.siblings > 0]),
+    v0.velogp=v0,
+    v0=exp(mean(log(vt[t <= replicationtime]))),
     event=case_when(t == 0                            ~ "initiation",
                     diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
                     t == replicationtime              ~ "termination",
@@ -205,8 +208,8 @@ p.abd
 
 ```{r include=FALSE}
 TIMING <- VT |>
-  filter(event %in% c("initiation", "2nd initiation", "termination")) |>
-  group_by(sample_idx, dataset, sample, medium, strain, rep) |>
+  filter(event %in% c("initiation", "2nd initiation", "1st merge", "termination")) |>
+  group_by(sample_idx, dataset, sample, medium, strain, origins, rep) |>
   summarise(`T`=first(doublingtime),
             C=t[event=="termination"]-t[event=="initiation"],
             Cr=C/`T`,
@@ -217,6 +220,42 @@ TIMING <- VT |>
             .groups = "drop")
 ```
 
+```{r}
+TIMING |>
+  filter(dataset=="Skovgaard2025") |>
+  group_by(medium, strain, origins, dataset) |>
+  summarise(`T.mu`=mean(`T`)/60, `T.sd`=sd(`T`)/60,
+            C.mu=mean(C)/60, C.sd=sd(C)/60,
+            Cr.mu=mean(Cr), Cr.sd=sd(Cr),
+            v0.mu=mean(v0), v0.sd=sd(v0),
+            dI.mu=mean(dI)/60, dI.sd=sd(dI)/60,
+            n=n(),
+            .groups = "drop") |>
+  ungroup() |>
+  arrange(strain, medium, origins) |>
+  reframe(origins,
+          strain,
+          medium,
+          `$T$ [min]`=paste0("$", signif(`T.mu`, 3),
+                             if_else(n > 1, paste0(" \\pm ", signif(`T.sd`, 2)), ""),
+                             "$"),
+          `$C$ [min]`=paste0("$", signif(C.mu, 3),
+                             if_else(n > 1, paste0(" \\pm ",signif(C.sd, 2)), ""),
+                             "$"),
+          `$C/T$`=paste0("$", signif(Cr.mu, 2),
+                         if_else(n > 1, paste0(" \\pm ", signif(Cr.sd, 1)), ""),
+                         "$"),
+          `$v_0$`=paste0("$", signif(v0.mu, 3),
+                         if_else(n > 1, paste0(" \\pm ", signif(v0.sd, 2)), ""),
+                         "$"),
+          `$\\Delta I$ [min]`=if_else(is.na(dI.mu), "",
+                                      paste0("$", signif(dI.mu, 2),
+                                             if_else(n > 1, paste0(" \\pm ", signif(dI.sd, 1)), ""),
+                                             "$"))
+  ) |>
+  knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
+  cat()
+```
 
 # Replisome velocity
 
@@ -225,7 +264,7 @@ TIMING <- VT |>
 ```{r include=FALSE}
 VT.siblingevents <- VT |>
   filter(!is.na(event)) |>
-  select(sample_idx, dataset, sample, medium, strain,
+  select(sample_idx, dataset, sample, medium, strain, origins,
          rep, velogp, growthrate, doublingtime, replicationtime, t,
          v0, vt, vt_stderr, event, active.siblings)
 
@@ -235,7 +274,7 @@ VT.cycle.events <- VT.siblingevents |>
   filter(t >= 0.0, t <= replicationtime)
 
 VT.cycle.events.median <- VT.cycle.events |> 
-  group_by(dataset, medium, strain, velogp,
+  group_by(dataset, medium, strain, origins, velogp,
            active.siblings, generation, event) |>
   summarise(t.rel=median(t/doublingtime),
             doublingtime=median(doublingtime),
@@ -245,8 +284,6 @@ VT.cycle.events.median <- VT.cycle.events |>
 
 ## Plot $v(t)$
 
-### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
-
 ```{r echo=FALSE, fig.height=2.5, fig.width=7}
 p.vt <- VT |>
   filter(dataset=="Skovgaard2025", active.siblings > 0) |>
@@ -255,8 +292,13 @@ p.vt <- VT |>
   geom_line(aes(x=t, y=vt/v0, color=medium, group=sample_idx)) +
   geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  geom_point(
+    data=VT.cycle.events.median |>
+      filter(dataset=="Skovgaard2025"),
+    aes(x=t, y=0.5, shape=event, color=medium), size=1.5) +
   scale_y_log10(limits=c(0.35, 2.3)) +
-  labs(y=expression(v(t)/v[0]), x=expression("time post initiation "*(t)), color="", shape="") +
+  labs(y=expression(v(t)/v[0]), x=expression("time post initiation "*(t)),
+       color="", shape="") +
   scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
                      values=c(19, 1, 17, 15))
 ggsave("../plots/skovgaard25/velogp-skovgaard25-vt.pdf", p.vt, width=7, height=2.5)

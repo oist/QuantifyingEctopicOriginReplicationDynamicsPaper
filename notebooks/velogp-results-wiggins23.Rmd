@@ -145,18 +145,19 @@ VT.full <- SAMPLES |>
               read_tsv(group$vt_file, show_col_types = FALSE))
   }) |>
   mutate(
+    i_t=(1:n())[order(t)],
     v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
     active.siblings=rowSums(across(matches("^((ori[C2])|(origin_of_replication1))[+-]$"),
                                    ~ if_else(!is.na(.x), .x==1, 0))),
     replicationtime=max(t[active.siblings > 0]),
+    v0.velogp=v0,
+    v0=exp(mean(log(vt[t <= replicationtime]))),
     event=case_when(t == 0                            ~ "initiation",
                     diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
                     t == replicationtime              ~ "termination",
                     diff(c(active.siblings, 0)) == -2 ~ "1st merge",
                     .default = NA),
   ) |>
-  group_by(sample_idx) |>
-  mutate(i_t=(1:n())[order(t)]) |>
   ungroup()
 
 VT <- VT.full |>
@@ -167,7 +168,7 @@ VT <- VT.full |>
 
 ## Plot DNA abundances
 
-```{r echo=FALSE, fig.height=3, fig.width=7, warning=FALSE}
+```{r echo=FALSE, fig.height=2, fig.width=7, warning=FALSE}
 CHR_OFFSETS <- c(
   `NZ_LT906614.1`=0,
   `NZ_LT906615.1`=3e6,
@@ -193,7 +194,7 @@ ggplot() +
         legend.spacing = unit(0, "pt"),
         legend.key.spacing.y = unit(0, "pt"),
         legend.key.height = unit(10, "pt"))
-ggsave("../plots/wiggins23/velogp-wiggins23-abd.pdf", p.abd, width=7, height=3)
+ggsave("../plots/wiggins23/velogp-wiggins23-abd.pdf", p.abd, width=7, height=2)
 p.abd
 ```
 
@@ -214,6 +215,41 @@ TIMING <- VT |>
             .groups = "drop")
 ```
 
+```{r}
+TIMING |>
+  filter(dataset=="Wiggins2023") |>
+  group_by(medium, strain, dataset) |>
+  summarise(`T.mu`=mean(`T`)/60, `T.sd`=sd(`T`)/60,
+            C.mu=mean(C)/60, C.sd=sd(C)/60,
+            Cr.mu=mean(Cr), Cr.sd=sd(Cr),
+            v0.mu=mean(v0), v0.sd=sd(v0),
+            dI.mu=mean(dI)/60, dI.sd=sd(dI)/60,
+            n=n(),
+            .groups = "drop") |>
+  ungroup() |>
+  arrange(strain, medium) |>
+  reframe(strain,
+          medium,
+          `$T$ [min]`=paste0("$", signif(`T.mu`, 3),
+                             if_else(n > 1, paste0(" \\pm ", signif(`T.sd`, 2)), ""),
+                             "$"),
+          `$C$ [min]`=paste0("$", signif(C.mu, 3),
+                             if_else(n > 1, paste0(" \\pm ",signif(C.sd, 2)), ""),
+                             "$"),
+          `$C/T$`=paste0("$", signif(Cr.mu, 2),
+                         if_else(n > 1, paste0(" \\pm ", signif(Cr.sd, 1)), ""),
+                         "$"),
+          `$v_0$`=paste0("$", signif(v0.mu, 3),
+                         if_else(n > 1, paste0(" \\pm ", signif(v0.sd, 2)), ""),
+                         "$"),
+          `$\\Delta I$ [min]`=if_else(is.na(dI.mu), "",
+                                      paste0("$", signif(dI.mu, 2),
+                                             if_else(n > 1, paste0(" \\pm ", signif(dI.sd, 1)), ""),
+                                             "$"))
+  ) |>
+  knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
+  cat(file="../plots/wiggins23/velogp-wiggins23.tex")
+```
 
 # Replisome velocity
 
@@ -241,8 +277,6 @@ VT.cycle.events.median <- VT.cycle.events |>
 ```
 
 ## Plot $v(t)$
-
-### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
 
 ```{r echo=FALSE, fig.height=2.5, fig.width=7}
 p.vt <- VT |>
