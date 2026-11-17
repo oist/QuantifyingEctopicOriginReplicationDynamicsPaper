@@ -174,7 +174,7 @@ VT <- VT.full |>
 
 ## Plot DNA abundances
 
-```{r echo=FALSE, fig.height=4, fig.width=7, warning=FALSE}
+```{r echo=FALSE, fig.height=3, fig.width=7, warning=FALSE}
 CHR_OFFSETS <- c(
   `NZ_LT906614.1`=0,
   `NZ_LT906615.1`=3e6,
@@ -199,7 +199,7 @@ ggplot() +
         legend.spacing = unit(0, "pt"),
         legend.key.spacing.y = unit(0, "pt"),
         legend.key.height = unit(10, "pt"))
-ggsave("../plots/skovgaard25/velogp-skovgaard25-abd.pdf", p.abd, width=7, height=4)
+ggsave("../plots/skovgaard25/velogp-skovgaard25-abd.pdf", p.abd, width=7, height=3)
 p.abd
 ```
 
@@ -254,7 +254,7 @@ TIMING |>
                                              "$"))
   ) |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
-  cat()
+  cat(file="../plots/skovgaard25/velogp-skovgaard25.tex")
 ```
 
 # Replisome velocity
