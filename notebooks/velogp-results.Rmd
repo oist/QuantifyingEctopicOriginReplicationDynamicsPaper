@@ -190,6 +190,8 @@ VT.full <- SAMPLES |>
     v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
     active.siblings=rowSums(across(matches("^ori[CXZ][+-]$"), ~ if_else(!is.na(.x), .x==1, 0))),
     replicationtime=max(t[active.siblings > 0]),
+    v0.velogp=v0,
+    v0=exp(mean(log(vt[t <= replicationtime]))),
     event=case_when(t == 0                            ~ "initiation",
                     diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
                     t == replicationtime              ~ "termination",
@@ -382,8 +384,8 @@ x <- TIMING |>
   ungroup() |>
   select(-medium)
 x |>
-  knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
-  cat()
+  knitr::kable(booktabs = TRUE, escape=FALSE, format="latex", linesep = "") |>
+  cat(file="../plots/velogp.tex")
 ```
 
 ## LB medium
@@ -478,7 +480,7 @@ TIMING |>
                                       paste0("$", signif(dI.mu, 2), " \\pm ",
                                              signif(dI.sd, 1), "$"))) |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
-  cat()
+  cat(file="../plots/velogp-m9-p.tex")
 ```
 
 # Replisome velocity
