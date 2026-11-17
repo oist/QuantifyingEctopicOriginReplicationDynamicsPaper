@@ -11,6 +11,7 @@ library(ggpubr)
 library(ggh4x)
 library(patchwork)
 library(gtools)
+library(kableExtra)
 
 theme_set(
   theme_pubclean(base_size=8) +
@@ -81,6 +82,13 @@ names(GENOTYPE.COLORS) <- STRAIN.GENOTYPE[names(GENOTYPE.COLORS)]
 # List of strain, temperature and replicate combinations we have data for
 SAMPLES <- bind_rows(
     expand.grid(
+      dataset="M9_2025",
+      medium=c("M9", "M9 CH", "M9 -P CH"),
+      strain=c("MG1655", "RCe504", "RCe567"),
+      temperature=c(37),
+      rep=c(1,2),
+      velogp=c("m1-0.1", "m1-0.2")),
+    expand.grid(
       dataset="LB_2023",
       medium="LB",
       strain=c("MG1655", "RCe504", "RCe567", "JD1181", "JD1203"),
@@ -104,13 +112,19 @@ SAMPLES <- bind_rows(
     dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
     pattern <- if (group$dataset[1] == "DB_2022")
       paste0(group$temperature, "-", group$rep, "_S[0-9]+")
-    else
+    else if (group$dataset[1] == "LB_2023")
       paste0("T", group$temperature, "_DNA_", group$strain, "_R", group$rep, "_Exp_[^.]*")
+    else if (group$dataset[1] == "M9_2025")
+      paste0("[^.]*_",
+             recode_values(group$medium, "M9" ~ "M9T_BE", "M9 CH" ~ "M9M_CE", "M9 -P CH" ~ "M9P_CE"), "_",
+             toupper(group$strain), "_R", group$rep, "_[^.]*")
+    else error("Unknown dataset ", group$dataset[1])
     files <- list.files(path=dataset.dir, pattern=paste0(pattern, ".*"),
                         include.dirs=FALSE, full.names=FALSE)
     sample <- if (length(files) > 0) {
       m <- regexpr(pattern, files)
       s <- unique(substr(files, m, attr(m, "match.length")))
+      print(s)
       if (length(s) == 1) s[1] else NA
     } else NA
     abd_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".abd.gz")
@@ -142,7 +156,7 @@ VELOGP <- "m1-0.2"
 ```{r echo=FALSE}
 SAMPLES |>
   filter(velogp==VELOGP) |>
-  select(dataset, medium, strain, genotype, temperature, rep) |>
+  select(dataset, medium, strain, genotype, temperature, rep, velogp) |>
   knitr::kable()
 ```
 
@@ -246,6 +260,58 @@ ggsave("../plots/velogp-abd.pdf", p.abd, width=7, height=3)
 p.abd
 ```
 
+### Wildtype & oriZ mutants in M9 medium at 37 degrees
+
+```{r echo=FALSE, fig.height=1.5, fig.width=7, warning=FALSE}
+p.abd_m9 <- ABUNDANCE |>
+  filter(dataset=="M9_2025", medium=="M9") |>
+ggplot() +
+  facet_grid(cols=vars(genotype), rows=vars(medium), scale="free_y") +
+  geom_point(aes(x=pos/1e6, y=p_obs, group=sample, shape="data"), color="grey", size=0.2) +
+  geom_line(aes(x=pos/1e6, y=p_pred, color=paste0(temperature, "°C"), group=sample)) +
+  labs(x="genomic location (x) [Mbb]", y="obs. P(x)", color="temperature", shape="", color="") +
+  lims(y=c(0.5, 1.05)) +
+  scale_shape_manual(breaks=c("data"), values=c(4)) +
+  guides(shape=guide_legend(override.aes=list(alpha=1.0, size=1.0))) +
+  theme(legend.position = c(0.95, 0.2),
+        legend.margin = margin(0,0,0,0),legend.spacing.y=unit(0, "pt"),
+        legend.box.margin = margin(5, 0, 0, 0, unit="pt"),
+        legend.box = "vertical",
+        legend.title = element_blank(),
+        legend.spacing = unit(0, "pt"),
+        legend.key.spacing.y = unit(0, "pt"),
+        legend.key.height = unit(10, "pt"))
+ggsave("../plots/velogp-abd-m9.pdf", p.abd_m9, width=7, height=1.5)
+p.abd_m9
+```
+
+### Wildtype & oriZ mutants in P-restricted M9 medium at 37 degrees
+
+```{r echo=FALSE, fig.height=2.5, fig.width=7, warning=FALSE}
+p.abd_m9_p <- ABUNDANCE |>
+  filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH")) |>
+  mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P")) |>
+ggplot() +
+  facet_grid(cols=vars(genotype), rows=vars(medium), scale="free_y") +
+  geom_point(aes(x=pos/1e6, y=p_obs, group=sample, shape="data"), color="grey", size=0.2) +
+  geom_line(aes(x=pos/1e6, y=p_pred, color=paste0(temperature, "°C"), group=sample)) +
+  labs(x="genomic location (x) [Mbb]", y="obs. P(x)", color="temperature", shape="", color="") +
+  lims(y=c(0.5, 1.05)) +
+  scale_shape_manual(breaks=c("data"), values=c(4)) +
+  scale_color_manual(breaks=names(TEMPERATURE.COLORS), values=TEMPERATURE.COLORS) +
+  guides(shape=guide_legend(override.aes=list(alpha=1.0, size=1.0))) +
+  theme(legend.position = c(0.5, 0.5),
+        legend.margin = margin(0,0,0,0),legend.spacing.y=unit(0, "pt"),
+        legend.box.margin = margin(5, 0, 0, 0, unit="pt"),
+        legend.box = "vertical",
+        legend.title = element_blank(),
+        legend.spacing = unit(0, "pt"),
+        legend.key.spacing.y = unit(0, "pt"),
+        legend.key.height = unit(10, "pt"))
+ggsave("../plots/velogp-abd-m9-p.pdf", p.abd_m9_p, width=7, height=2.5)
+p.abd_m9_p
+```
+
 # Doubling times and C period
 
 ```{r include=FALSE}
@@ -263,8 +329,68 @@ TIMING <- VT |>
 ```
 
 
+```{r}
+x <- TIMING |>
+  filter((dataset=="LB_2023") | ((dataset=="M9_2025") & (medium=="M9"))) |>
+  mutate(medium=factor(medium, levels=c("LB", "M9"))) |>
+  left_join(TIMING |>
+              filter(genotype=="WT") |>
+              mutate(Cr=C/`T`) |>
+              select(C, `T`, Cr, medium, temperature, dataset, rep) |>
+              rename(C.wt=C, T.wt=`T`, Cr.wt=Cr),
+            join_by(medium, temperature, dataset, rep)) |>
+  group_by(medium, temperature, strain, genotype, dataset) |>
+  summarise(`T.mu`=mean(`T`)/60, `T.sd`=sd(`T`)/60,
+            C.mu=mean(C)/60, C.sd=sd(C)/60,
+            Cr.mu=mean(Cr), Cr.sd=sd(Cr),
+            dT.mu=mean(`T` - T.wt)/60, dT.sd=sd(`T` - T.wt)/60,
+            dT.p=t.test(`T`, T.wt, paired=TRUE)$p.value,
+            dC.mu=T.mu*mean(Cr - Cr.wt), dC.sd=T.mu*sd(Cr - Cr.wt),
+            dC.p=t.test(Cr, Cr.wt, paired=TRUE)$p.value,
+            v0.mu=mean(v0), v0.sd=sd(v0),
+            dI.mu=mean(dI)/60, dI.sd=sd(dI)/60,
+            .groups = "drop") |>
+  ungroup() |>
+  arrange(medium, temperature, genotype) |>
+  reframe(medium,
+          `$^\\circ$C`=as.character(temperature),
+          genotype,
+          `$T$ [min]`=if_else(genotype=="WT",
+                            paste0("$", signif(`T.mu`, 3), " \\pm ", signif(`T.sd`, 2), "$"),
+                            paste0("$\\text{WT}", sprintf("%+.2g", `dT.mu`),
+                                   " \\pm ", signif(`dT.sd`, 2), "$",
+                                   if_else(dT.p <= 0.1, paste0(" (", stars.pval(dT.p), ")"), ""))
+                            ),
+          `$C$ [min]`=if_else(genotype=="WT",
+                            paste0("$", signif(C.mu, 3), " \\pm ", signif(C.sd, 2), "$"),
+                            paste0("$\\text{WT}", sprintf("%+.2g", dC.mu),
+                                   " \\pm ", signif(dC.sd, 2), "$",
+                                   if_else(dC.p <= 0.1, paste0(" (", stars.pval(dC.p), ")"), ""))
+                            ),
+          `$C/T$`=paste0("$", signif(Cr.mu, 2), " \\pm ", signif(Cr.sd, 1), "$"),
+          `$v_0$`=paste0("$", signif(v0.mu, 3), " \\pm ", signif(v0.sd, 2), "$"),
+          `$\\Delta I$ [min]`=if_else(is.na(dI.mu), "",
+                                      paste0("$", signif(dI.mu, 2), " \\pm ",
+                                             signif(dI.sd, 1), "$"))) |>
+  group_by(medium) |>
+  group_modify(function (group, key) {
+    header <- rep(list(""), ncol(group))
+    names(header) <- colnames(group)
+    header[[1]] <- c(as.character(key$medium), "\\cmidrule{1-1}")
+    bind_rows(header, group)
+  }) |>
+  ungroup() |>
+  select(-medium)
+x |>
+  knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
+  cat()
+```
+
+## LB medium
+
 ```{r fig.height=2, fig.width=7, message=FALSE}
 p.C_vs_T <- TIMING |>
+  filter(dataset %in% c("DB_2022", "LB_2023")) |>
   mutate(dataset=recode_values(dataset,
                                 "LB_2023" ~ "this study",
                                 "DB_2022" ~ "Bhat 2022")) |>
@@ -282,6 +408,7 @@ p.C_vs_T <- TIMING |>
           axis.title.x = element_blank(),
           axis.text.x = element_blank())
 p.v0_vs_T <- TIMING |>
+  filter(dataset %in% c("DB_2022", "LB_2023")) |>
   mutate(dataset=recode_values(dataset,
                                 "LB_2023" ~ "this study",
                                 "DB_2022" ~ "Bhat 2022")) |>
@@ -308,10 +435,11 @@ ggsave("../plots/velogp-C_v0_vs_T.pdf", p.C_v0_vs_T, width=7, height=2)
 p.C_v0_vs_T
 ```
 
+## P-restricted M9 medium
 
 ```{r}
 TIMING |>
-  filter(dataset=="LB_2023") |>
+  filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH")) |>
   left_join(TIMING |>
               filter(genotype=="WT") |>
               mutate(Cr=C/`T`) |>
@@ -330,7 +458,7 @@ TIMING |>
             dI.mu=mean(dI)/60, dI.sd=sd(dI)/60,
             .groups = "drop") |>
   arrange(dataset, medium, temperature, genotype) |>
-  reframe(`$^\\circ$C`=temperature,
+  reframe(P=recode_values(medium, "M9 CH" ~ "+", "M9 -P CH" ~ "-"),
           genotype,
           `$T$ [min]`=if_else(genotype=="WT",
                             paste0("$", signif(`T.mu`, 3), " \\pm ", signif(`T.sd`, 2), "$"),
@@ -352,7 +480,6 @@ TIMING |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
   cat()
 ```
-
 
 # Replisome velocity
 
@@ -435,7 +562,7 @@ p.vt.db22
 
 ### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
 
-```{r echo=FALSE, fig.height=3, fig.width=7}
+```{r echo=FALSE, fig.height=3.5, fig.width=7}
 p.vt <- VT |>
   filter(dataset=="LB_2023", active.siblings > 0) |>
  ggplot() +
@@ -457,8 +584,67 @@ p.vt <- VT |>
                      values=c(19, 1, 17, 15)) +
   scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                      values=c('red4', 'olivedrab', 'cornflowerblue'))
-ggsave("../plots/velogp-vt.pdf", p.vt, width=7, height=3)
+ggsave("../plots/velogp-vt.pdf", p.vt, width=7, height=3.5)
 p.vt
+```
+
+### Wildtype & oriZ mutants in M9 medium at 37 degree
+
+```{r echo=FALSE, fig.height=1.5, fig.width=7}
+p.vt_m9 <- VT |>
+  filter(dataset=="M9_2025", medium=="M9", active.siblings > 0) |>
+ ggplot() +
+  facet_wrap(vars(genotype), scales="free", axes="all_y") +
+  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
+  geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  scale_y_log10(limits=c(0.35, 2.3)) +
+  labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
+  geom_point(
+    data=VT.cycle.events.median |>
+      filter(dataset=="M9_2025", medium=="M9") |>
+      mutate(genotype=factor(genotype, levels=c("WT", "+oriZ", "+oriZ -tus")),
+             generation=recode_values(generation,
+                                      -1 ~ "previous gen.",
+                                      0 ~ "current gen.",
+                                      1 ~ "next gen.")),
+    aes(x=t/doublingtime, y=0.5, shape=event, color=generation), size=1.5) +
+  scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
+                     values=c(19, 1, 17, 15)) +
+  scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
+                     values=c('red4', 'olivedrab', 'cornflowerblue')) +
+  guides(color=guide_none())
+ggsave("../plots/velogp-vt-m9.pdf", p.vt_m9, width=7, height=1.5)
+p.vt_m9
+```
+
+### Wildtype & oriZ mutants in P-restricted M9 medium at 37 degree
+
+```{r echo=FALSE, fig.height=2, fig.width=7}
+p.vt_m9_9 <- VT |>
+  filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH"), active.siblings > 0) |>
+  mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P")) |>
+ ggplot() +
+  facet_grid(rows=vars(medium), cols=vars(genotype), scales="free", axes="all_y") +
+  geom_line(aes(x=t/60, y=vt/v0, group=sample_idx)) +
+  geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  scale_y_log10(limits=c(0.35, 2.6)) +
+  labs(y=expression(v(t)/v[0]), x=expression("time  "*(t)*" [min]"), color="", shape="") +
+  geom_point(
+    data=VT.cycle.events |>
+    filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH"), active.siblings > 0) |>
+    mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P"),
+           genotype=factor(genotype, levels=c("+oriZ", "+oriZ -tus", "WT")),
+           generation=recode_values(generation,
+                                      -1 ~ "previous gen.",
+                                      0 ~ "current gen.",
+                                      1 ~ "next gen.")),
+    aes(x=t/60, y=0.5, shape=event, color=generation), size=1.5) +
+  scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
+                     values=c(19, 1, 17, 15)) +
+  scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
+                     values=c('red4', 'olivedrab', 'cornflowerblue'))
+ggsave("../plots/velogp-vt-m9-p.pdf", p.vt_m9_9, width=7, height=2)
+p.vt_m9_9
 ```
 
 ## Transform $v(t)$ into cell-cycle profile
@@ -478,6 +664,7 @@ VT.cycle <- VT |>
       group_by(i_t) |>
       summarise(t=mean(t),
                 replisome.factor=case_when(
+                  key$medium %in% c("M9", "M9 CH", "M9 -P CH") ~ 1,
                   key$temperature == 37 ~ 2,
                   key$temperature == 32 ~ 2,
                   key$temperature == 27 ~ 2,
@@ -686,6 +873,47 @@ ggsave("../plots/velogp-v_vs_r.pdf", p.v_vs_r, width=7, height=5)
 p.v_vs_r
 ```
 
+### Wildtype & oriZ mutant in M9 medium at 37 degree
+
+```{r echo=FALSE, fig.height=1.5, fig.width=7}
+p.v_vs_r_m9 <- VT.cycle |>
+  filter(dataset=="M9_2025", medium=="M9") |>
+  mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
+  ggplot(aes(x=m)) +
+    facet_wrap(vars(genotype), scales="fixed", axes="all") +
+    lims(y=c(0, 1.5)) +
+    labs(color=expression("time "*(t/`T`)),
+         x=expression("forks per volume "*(R(t)==r(t)/2^{t/T})),
+         y=expression("rel. fork vel. "*(V["tot"](t)/(v[0]*r(t))) * " ")) +
+    geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
+    geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
+                method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
+    scale_color_continuous(palette="viridis")
+ggsave("../plots/velogp-v_vs_r-m9.pdf", p.v_vs_r_m9, width=7, height=1.5)
+p.v_vs_r_m9
+```
+
+### Wildtype & oriZ mutant in P-restricted M9 medium at 37 degree
+
+```{r echo=FALSE, fig.height=2.5, fig.width=7}
+p.v_vs_r_m9_p <- VT.cycle |>
+  filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH")) |>
+  mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P")) |>
+  mutate(m=active.replisomes / (2 ** (t/doublingtime))) |>
+  ggplot(aes(x=m)) +
+    facet_grid(cols=vars(genotype), rows=vars(medium), scales="fixed", axes="all") +
+    lims(y=c(0, 1.5)) +
+    labs(color=expression("time "*(t/`T`)),
+         x=expression("forks per volume "*(R(t)==r(t)/2^{t/T})),
+         y=expression("rel. fork vel. "*(V["tot"](t)/(v[0]*r(t))) * " ")) +
+    geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
+    geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
+                method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
+    scale_color_continuous(palette="viridis")
+ggsave("../plots/velogp-v_vs_r-m9-p.pdf", p.v_vs_r_m9_p, width=7, height=2.5)
+p.v_vs_r_m9_p
+```
+
 ### Plot temperatures 17 and 37 degrees, LB_2023 dataset only
 
 ```{r echo=FALSE, fig.height=1.5, fig.width=7}
@@ -769,8 +997,11 @@ VX.full <- SAMPLES |>
   left_join(VT |> group_by(sample_idx) |> summarise(replicationtime=first(replicationtime)),
             join_by(sample_idx)) |>
   group_modify(function (group, key) {
-    bind_cols(group |> select(-ends_with("_file")),
-              read_tsv(group$vx_file, show_col_types = FALSE))
+    message(group$vx_file[1])
+    if (file.exists(group$vx_file))
+      bind_cols(group |> select(-ends_with("_file")),
+                read_tsv(group$vx_file, show_col_types = TRUE))
+    else NULL
   }) |>
   mutate(gene=recode_values(name, from=names(RRNA), to=RRNA),
          rrna=if_else(startsWith(gene, "rr"), substring(gene, 4, 4), NA)) |>
@@ -881,16 +1112,24 @@ STALLS <- VX |>
   group_by(dataset, temperature, genotype, medium, chr, group) |>
   summarise(delay.mean=mean(delay),
             delay.sd=sd(delay),
+            delay.p=if (delay.mean > 0.0) t.test(delay, alternative="greater")$p.value else 1.0,
+            delay.nz=sum(delay > 0.0) / n(),
             pos=first(pos), pos.min=first(pos.min), pos.max=first(pos.max),
             rrna=first(rrna), name=first(name),
-            .groups="drop")
+            .groups="drop") |>
+  group_by(dataset, temperature, genotype, medium) |>
+  mutate(delay.fdr=p.adjust(delay.p, method="BH"),
+         delay.ifsig=if_else(delay.fdr < 0.1, delay.mean, 0),
+         delay.ifnz=if_else(delay.nz == 1.0, delay.mean, 0)) |>
+  ungroup()
 ```
 
+### Wildtype in LB medium at 17, 22, 27, 32, 37 degrees (Bhat et al., 2022)
 
 ```{r echo=FALSE, fig.height=2.5, fig.width=3}
 p.rrna.circ.db22 <- STALLS |>
   filter(dataset=="DB_2022") |>
-  ggplot(aes(x=pos/1e6, y=100*delay.mean, xend=pos/1e6, color=temperature)) +
+  ggplot(aes(x=pos/1e6, y=100*delay.ifnz, xend=pos/1e6, color=temperature)) +
     facet_wrap(vars(genotype), nrow=2, axes="all_x") +
     coord_radial(theta="x", start=-2*pi*(ORIC/GLEN),
                  expand=FALSE, inner.radius=0.1,
@@ -924,12 +1163,12 @@ ggsave("../plots/velogp-rrna-circ-bhat2022.pdf", p.rrna.circ.db22, width=3, heig
 p.rrna.circ.db22
 ```
 
-
+### Wildtype & ectopic origin mutants in LB medium at 17 and 37 degrees
 
 ```{r echo=FALSE, fig.height=5, fig.width=7}
 p.rrna.circ <- STALLS |>
   filter(dataset=="LB_2023") |>
-  ggplot(aes(x=pos/1e6, y=100*delay.mean, xend=pos/1e6, color=paste0(temperature, "°C"))) +
+  ggplot(aes(x=pos/1e6, y=100*delay.ifnz, xend=pos/1e6, color=paste0(temperature, "°C"))) +
     facet_wrap(vars(genotype), nrow=2, axes="all_x") +
     coord_radial(theta="x", start=-2*pi*(ORIC/GLEN),
                  expand=FALSE, inner.radius=0.1,
@@ -963,26 +1202,161 @@ ggsave("../plots/velogp-rrna-circ.pdf", p.rrna.circ, width=7, height=5)
 p.rrna.circ
 ```
 
+
 ```{r}
 STALLS |>
   filter(dataset=="LB_2023") |>
   pivot_wider(id_cols=c("dataset", "temperature", "medium", "group", "rrna", "name", "pos", "pos.min", "pos.max"),
-              names_from="genotype", values_from=c("delay.mean", "delay.sd"),
+              names_from="genotype", values_from=c("delay.ifnz", "delay.sd"),
               names_sep=".") |>
   arrange(group, temperature) |>
   reframe(
     `$^\\circ$C`=temperature,
     gene=if_else(!is.na(rrna), paste0("rrna", rrna), name),
-    WT=if_else(`delay.mean.WT` == 0.0, "--", sprintf("%.2f $\\pm$ %.1f", `delay.mean.WT`*100, `delay.sd.WT`*100)),
-    `+oriX`=if_else(`delay.mean.+oriX` == 0.0, "--",
-                    sprintf("%.2f $\\pm$ %.2f", `delay.mean.+oriX`*100, `delay.sd.+oriX`*100)),
-    `+oriX -tus`=if_else(`delay.mean.+oriX -tus` == 0.0, "--",
-                         sprintf("%.2f $\\pm$ %.2f", `delay.mean.+oriX -tus`*100, `delay.sd.+oriX -tus`*100)),
-    `+oriZ`=if_else(`delay.mean.+oriZ` == 0.0, "--",
-                    sprintf("%.2f $\\pm$ %.2f", `delay.mean.+oriZ`*100, `delay.sd.+oriZ`*100)),
-    `+oriZ -tus`=if_else(`delay.mean.+oriZ -tus` == 0.0, "--",
-                    sprintf("%.2f $\\pm$ %.2f", `delay.mean.+oriZ -tus`*100, `delay.sd.+oriZ -tus`*100)),
+    WT=if_else(`delay.ifnz.WT` == 0.0, "--", sprintf("%.2f $\\pm$ %.1f", `delay.ifnz.WT`*100, `delay.sd.WT`*100)),
+    `+oriX`=if_else(`delay.ifnz.+oriX` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriX`*100, `delay.sd.+oriX`*100)),
+    `+oriX -tus`=if_else(`delay.ifnz.+oriX -tus` == 0.0, "--",
+                         sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriX -tus`*100, `delay.sd.+oriX -tus`*100)),
+    `+oriZ`=if_else(`delay.ifnz.+oriZ` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ`*100, `delay.sd.+oriZ`*100)),
+    `+oriZ -tus`=if_else(`delay.ifnz.+oriZ -tus` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ -tus`*100, `delay.sd.+oriZ -tus`*100)),
   ) |>
-  knitr::kable(booktabs=TRUE, escape=FALSE)
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
+  cat()
 ```
 
+### Wildtype & oriZ mutant in M9 medium at 37 degree
+
+```{r echo=FALSE, fig.height=2.5, fig.width=7}
+p.rrna.circ_m9 <- STALLS |>
+  filter(dataset=="M9_2025", medium=="M9") |>
+  mutate(genotype=factor(genotype, levels=c("+oriZ", "+oriZ -tus", "WT"))) |>  
+  ggplot(aes(x=pos/1e6, y=100*delay.ifnz, xend=pos/1e6, color=paste0(temperature, "°C"))) +
+    facet_grid(cols=vars(genotype), axes="all_x") +
+    coord_radial(theta="x", start=-2*pi*(ORIC/GLEN),
+                 expand=FALSE, inner.radius=0.1,
+                 rotate.angle=TRUE, clip="off") +
+    guides(
+      theta.sec=guide_axis_theta(theme=theme(
+        axis.text=element_blank(),
+        axis.ticks=element_blank())),
+      theta=guide_none()) +
+    geom_segment(data=TICKS, aes(x=pos/1e6, y=0, yend=R.MAX), color="lightgrey", linetype="11") +
+    geom_path(data=tibble(x=seq(0, GLEN/1e6, length.out=100), y=R.MAX),
+              aes(x=x, y=y), inherit.aes=FALSE, linewidth = 0.5) +
+    geom_text(data=TICKS, aes(x=pos.label/1e6, label=paste0(" ", label, " "), y=R.MAX),
+              color="black", hjust=0.0, angle=90) +
+    geom_segment(aes(xend=pos/1e6, yend=0), linewidth=0.25) +
+    geom_point() +
+    scale_x_continuous(limits=c(0, GLEN/1e6)) +
+    scale_y_continuous(breaks=c(0,1,10, 40), limits=c(0, 5*R.MAX),
+                       transform=scales::transform_pseudo_log(sigma=0.1)) +
+    scale_color_manual(breaks=names(TEMPERATURE.COLORS), values=TEMPERATURE.COLORS) +
+    labs(x="", y=expression("delay relative to C period " * (Delta*t/C) * " [%]"),
+         color="") +
+    guides(color=guide_none()) +
+    theme(legend.position = c(0.8, 0.2),
+          legend.box.background = element_blank(),
+          legend.background = element_blank(),
+          legend.box.margin = margin(-10,0,0,0, "pt"),
+          panel.grid.major.y = element_line(color="lightgrey", linetype="11"),
+          panel.spacing.x = unit(10, "pt"),
+          panel.spacing.y = unit(10, "pt"))
+ggsave("../plots/velogp-rrna-circ-m9.pdf", p.rrna.circ_m9, width=7, height=2.5)
+p.rrna.circ_m9
+```
+
+```{r}
+STALLS |>
+  filter(dataset=="M9_2025", medium=="M9") |>
+  mutate(genotype=factor(genotype, levels=c("+oriZ", "+oriZ -tus", "WT"))) |>  
+  pivot_wider(id_cols=c("dataset", "temperature", "medium", "group", "rrna", "name", "pos", "pos.min", "pos.max"),
+              names_from="genotype", values_from=c("delay.ifnz", "delay.sd"),
+              names_sep=".") |>
+  arrange(group, temperature) |>
+  reframe(
+    gene=if_else(!is.na(rrna), paste0("rrna", rrna), name),
+    WT=if_else(`delay.ifnz.WT` == 0.0, "--", sprintf("%.2f $\\pm$ %.1f", `delay.ifnz.WT`*100, `delay.sd.WT`*100)),
+    `+oriZ`=if_else(`delay.ifnz.+oriZ` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ`*100, `delay.sd.+oriZ`*100)),
+    `+oriZ -tus`=if_else(`delay.ifnz.+oriZ -tus` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ -tus`*100, `delay.sd.+oriZ -tus`*100)),
+  ) |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
+  cat()
+```
+
+### Wildtype & oriZ mutant in P-restricted M9 medium at 37 degree
+
+```{r echo=FALSE, fig.height=5, fig.width=7}
+p.rrna.circ_m9_p <- STALLS |>
+  filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH")) |>
+  mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P"),
+         genotype=factor(genotype, levels=c("+oriZ", "+oriZ -tus", "WT"))) |>
+  ggplot(aes(x=pos/1e6, y=100*delay.ifnz, xend=pos/1e6, color=paste0(temperature, "°C"))) +
+    facet_grid(cols=vars(genotype), rows=vars(medium), axes="all_x") +
+    coord_radial(theta="x", start=-2*pi*(ORIC/GLEN),
+                 expand=FALSE, inner.radius=0.1,
+                 rotate.angle=TRUE, clip="off") +
+    guides(
+      theta.sec=guide_axis_theta(theme=theme(
+        axis.text=element_blank(),
+        axis.ticks=element_blank())),
+      theta=guide_none()) +
+    geom_segment(data=TICKS, aes(x=pos/1e6, y=0, yend=R.MAX), color="lightgrey", linetype="11") +
+    geom_path(data=tibble(x=seq(0, GLEN/1e6, length.out=100), y=R.MAX),
+              aes(x=x, y=y), inherit.aes=FALSE, linewidth = 0.5) +
+    geom_text(data=TICKS, aes(x=pos.label/1e6, label=paste0(" ", label, " "), y=R.MAX),
+              color="black", hjust=0.0, angle=90) +
+    geom_segment(aes(xend=pos/1e6, yend=0), linewidth=0.25) +
+    geom_point() +
+    scale_x_continuous(limits=c(0, GLEN/1e6)) +
+    scale_y_continuous(breaks=c(0,1,10, 40), limits=c(0, 5*R.MAX),
+                       transform=scales::transform_pseudo_log(sigma=0.1)) +
+    scale_color_manual(breaks=names(TEMPERATURE.COLORS), values=TEMPERATURE.COLORS) +
+    labs(x="", y=expression("delay relative to C period " * (Delta*t/C) * " [%]"),
+         color="") +
+    guides(color=guide_none()) +
+    theme(legend.position = c(0.8, 0.2),
+          legend.box.background = element_blank(),
+          legend.background = element_blank(),
+          legend.box.margin = margin(-10,0,0,0, "pt"),
+          panel.grid.major.y = element_line(color="lightgrey", linetype="11"),
+          panel.spacing.x = unit(10, "pt"),
+          panel.spacing.y = unit(10, "pt"))
+ggsave("../plots/velogp-rrna-circ-m9-p.pdf", p.rrna.circ_m9_p, width=7, height=5)
+p.rrna.circ_m9_p
+```
+
+
+```{r}
+STALLS |>
+  filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH")) |>
+  mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P"),
+         genotype=factor(genotype, levels=c("+oriZ", "+oriZ -tus", "WT"))) |>
+  pivot_wider(id_cols=c("dataset", "temperature", "group", "rrna", "name", "pos", "pos.min", "pos.max"),
+              names_from=c("genotype", "medium"), values_from=c("delay.ifnz", "delay.sd"),
+              names_sep=".") |>
+  arrange(group, temperature) |>
+  reframe(
+    gene=if_else(!is.na(rrna), paste0("rrna", rrna), name),
+    WT=if_else(`delay.ifnz.WT.M9` == 0.0, "--",
+               sprintf("%.2f $\\pm$ %.1f", `delay.ifnz.WT.M9`*100, `delay.sd.WT.M9`*100)),
+    `+oriZ`=if_else(`delay.ifnz.+oriZ.M9` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ.M9`*100, `delay.sd.+oriZ.M9`*100)),
+    `+oriZ -tus`=if_else(`delay.ifnz.+oriZ -tus.M9` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ -tus.M9`*100, `delay.sd.+oriZ -tus.M9`*100)),
+    `WT -P`=if_else(`delay.ifnz.WT.M9 -P` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.1f",`delay.ifnz.WT.M9 -P`*100, `delay.sd.WT.M9 -P`*100)),
+    `+oriZ -P`=if_else(`delay.ifnz.+oriZ.M9 -P` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ.M9 -P`*100, `delay.sd.+oriZ.M9 -P`*100)),
+    `+oriZ -tus -P`=if_else(`delay.ifnz.+oriZ -tus.M9 -P` == 0.0, "--",
+                    sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ -tus.M9 -P`*100, `delay.sd.+oriZ -tus.M9 -P`*100)),
+  ) |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
+  kableExtra::kable_styling() |>
+  kableExtra::add_header_above(c(" " = 1, "M9" = 3, "M9 -P" = 3)) |>
+  cat()
+```
