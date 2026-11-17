@@ -332,7 +332,7 @@ TIMING <- VT |>
 
 
 ```{r}
-x <- TIMING |>
+TIMING |>
   filter((dataset=="LB_2023") | ((dataset=="M9_2025") & (medium=="M9"))) |>
   mutate(medium=factor(medium, levels=c("LB", "M9"))) |>
   left_join(TIMING |>
@@ -382,8 +382,7 @@ x <- TIMING |>
     bind_rows(header, group)
   }) |>
   ungroup() |>
-  select(-medium)
-x |>
+  select(-medium) |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex", linesep = "") |>
   cat(file="../plots/velogp.tex")
 ```
