@@ -190,8 +190,6 @@ VT.full <- SAMPLES |>
     v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
     active.siblings=rowSums(across(matches("^ori[CXZ][+-]$"), ~ if_else(!is.na(.x), .x==1, 0))),
     replicationtime=max(t[active.siblings > 0]),
-    v0.velogp=v0,
-    v0=exp(mean(log(vt[t <= replicationtime]))),
     event=case_when(t == 0                            ~ "initiation",
                     diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
                     t == replicationtime              ~ "termination",
@@ -384,7 +382,7 @@ TIMING |>
   ungroup() |>
   select(-medium) |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex", linesep = "") |>
-  cat(file="../plots/velogp.tex")
+  cat(file="../tables/velogp.tex")
 ```
 
 ## LB medium
@@ -478,8 +476,8 @@ TIMING |>
           `$\\Delta I$ [min]`=if_else(is.na(dI.mu), "",
                                       paste0("$", signif(dI.mu, 2), " \\pm ",
                                              signif(dI.sd, 1), "$"))) |>
-  knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
-  cat(file="../plots/velogp-m9-p.tex")
+  knitr::kable(booktabs = TRUE, escape=FALSE, format="latex", linesep = "") |>
+  cat(file="../tables/velogp-m9-p.tex")
 ```
 
 # Replisome velocity
@@ -1100,10 +1098,26 @@ GLEN <- max(ABUNDANCE |> pull(pos))
 R.MAX <- 40
 
 STALLS <- VX |>
+  # This fixes p_block to be 1.0 if the delay causes forks to meet inside the site.
+  # Without this, p_block is NA in that case, which for ter sites doesn't reallt make sense
+  # In the latest version of VeloGP this is fixed, but we do it here to fix it for
+  # older results
+  mutate(
+    # Fork entering first, and arrival of the opposite fork
+    t_enter = pmin(origin_forward_enter, origin_reverse_enter),
+    t_2     = pmax(origin_forward_enter, origin_reverse_enter),
+    # Exit of the first fork without delay (time_s - delay_s = crossing time at g = 1)
+    t_1     = t_enter + (time_s - delay_s),
+    # Forks meet inside the feature only because of the delay -> complete blocking
+    p_block = if_else(is.na(p_block) & !is.na(t_2) & t_1 < t_2, 1, p_block)
+  ) |>
+  select(-t_enter, -t_2, -t_1) |>
   mutate(genotype=factor(genotype, levels=c("+oriX", "+oriZ", "WT", "+oriX -tus", "+oriZ -tus")),
          group=if_else(!is.na(rrna), rrna, name)) |>
   group_by(dataset, temperature, genotype, medium, chr, group, sample_idx) |>
-  summarise(delay=sum(delay_s/replicationtime),
+  summarise(delay=sum(delay_rel),
+            replicationtime=first(replicationtime),
+            p_block=1 - prod(1 - p_block),
             pos=mean((begin+end)/2),
             pos.min=min(begin),
             pos.max=max(begin),
@@ -1113,15 +1127,17 @@ STALLS <- VX |>
   group_by(dataset, temperature, genotype, medium, chr, group) |>
   summarise(delay.mean=mean(delay),
             delay.sd=sd(delay),
-            delay.p=if (delay.mean > 0.0) t.test(delay, alternative="greater")$p.value else 1.0,
             delay.nz=sum(delay > 0.0) / n(),
+            p_block.mean=mean(p_block),
+            p_block.sd=sd(p_block),
+            p_block.tp=tryCatch(
+              t.test(p_block, mu=0, alternative="greater")$p.value,
+              error=function(x) {NA}),
             pos=first(pos), pos.min=first(pos.min), pos.max=first(pos.max),
             rrna=first(rrna), name=first(name),
             .groups="drop") |>
   group_by(dataset, temperature, genotype, medium) |>
-  mutate(delay.fdr=p.adjust(delay.p, method="BH"),
-         delay.ifsig=if_else(delay.fdr < 0.1, delay.mean, 0),
-         delay.ifnz=if_else(delay.nz == 1.0, delay.mean, 0)) |>
+  mutate(delay.ifnz=if_else(delay.nz == 1.0, delay.mean, 0)) |>
   ungroup()
 ```
 
@@ -1205,7 +1221,7 @@ p.rrna.circ
 
 
 ```{r}
-STALLS |>
+tab.stalls <- STALLS |>
   filter(dataset=="LB_2023") |>
   pivot_wider(id_cols=c("dataset", "temperature", "medium", "group", "rrna", "name", "pos", "pos.min", "pos.max"),
               names_from="genotype", values_from=c("delay.ifnz", "delay.sd"),
@@ -1223,9 +1239,14 @@ STALLS |>
                     sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ`*100, `delay.sd.+oriZ`*100)),
     `+oriZ -tus`=if_else(`delay.ifnz.+oriZ -tus` == 0.0, "--",
                     sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ -tus`*100, `delay.sd.+oriZ -tus`*100)),
-  ) |>
-  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  cat()
+  )
+
+tab.stalls |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex", linesep="") |>
+  cat(file="../tables/velogp-stalls.tex")
+
+tab.stalls |>
+  knitr::kable(booktabs=TRUE, escape=FALSE)
 ```
 
 ### Wildtype & oriZ mutant in M9 medium at 37 degree
@@ -1270,7 +1291,7 @@ p.rrna.circ_m9
 ```
 
 ```{r}
-STALLS |>
+tab.stalls.m9 <- STALLS |>
   filter(dataset=="M9_2025", medium=="M9") |>
   mutate(genotype=factor(genotype, levels=c("+oriZ", "+oriZ -tus", "WT"))) |>  
   pivot_wider(id_cols=c("dataset", "temperature", "medium", "group", "rrna", "name", "pos", "pos.min", "pos.max"),
@@ -1284,9 +1305,15 @@ STALLS |>
                     sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ`*100, `delay.sd.+oriZ`*100)),
     `+oriZ -tus`=if_else(`delay.ifnz.+oriZ -tus` == 0.0, "--",
                     sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ -tus`*100, `delay.sd.+oriZ -tus`*100)),
-  ) |>
-  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  cat()
+  )
+  
+tab.stalls.m9 |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex", linesep="") |>
+  cat(file="../tables/velogp-stalls-m9.tex")
+
+tab.stalls.m9 |>
+  knitr::kable(booktabs=TRUE, escape=FALSE)
+
 ```
 
 ### Wildtype & oriZ mutant in P-restricted M9 medium at 37 degree
@@ -1333,7 +1360,7 @@ p.rrna.circ_m9_p
 
 
 ```{r}
-STALLS |>
+tab.stalls.m9_9 <- STALLS |>
   filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH")) |>
   mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P"),
          genotype=factor(genotype, levels=c("+oriZ", "+oriZ -tus", "WT"))) |>
@@ -1355,9 +1382,78 @@ STALLS |>
                     sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ.M9 -P`*100, `delay.sd.+oriZ.M9 -P`*100)),
     `+oriZ -tus -P`=if_else(`delay.ifnz.+oriZ -tus.M9 -P` == 0.0, "--",
                     sprintf("%.2f $\\pm$ %.2f", `delay.ifnz.+oriZ -tus.M9 -P`*100, `delay.sd.+oriZ -tus.M9 -P`*100)),
-  ) |>
-  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  kableExtra::kable_styling() |>
+  )
+
+tab.stalls.m9_9 |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex", linesep="") |>
   kableExtra::add_header_above(c(" " = 1, "M9" = 3, "M9 -P" = 3)) |>
-  cat()
+  cat(file="../tables/velgo-stalls-m9-p.tex")
+
+tab.stalls.m9_9 |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, linesep="") |>
+  kableExtra::add_header_above(c(" " = 1, "M9" = 3, "M9 -P" = 3))
 ```
+
+## ter Site blocking probabilities
+
+```{r}
+format_cell <- function(d, tp, p, p.sd)
+  if_else((d < 1.0)  | (tp > 0.01), "--",
+          sprintf("%.0f $\\pm$ %.1f", p*100, p.sd*100))
+
+tab.ter.pblock <- STALLS |>
+  filter((dataset=="LB_2023") | ((dataset=="M9_2025") & (medium=="M9")),
+         name %in% c("terA", "terB", "terC", "terD")) |>
+  mutate(p_block.tp=if_else(is.na(p_block.tp), 1.0, p_block.tp),
+         site=factor(name, levels=c("terB", "terC", "terA", "terD"))) |>
+  pivot_wider(id_cols="site", names_from=c("medium", "temperature", "genotype"),
+              values_from=c("delay.nz", "p_block.mean", "p_block.sd", "p_block.tp"),
+              names_sep=".") |>
+  arrange(site) |>
+  reframe(
+    site,
+    `+oriZ M9 37`=format_cell(`delay.nz.M9.37.+oriZ`, `p_block.tp.M9.37.+oriZ`,
+                              `p_block.mean.M9.37.+oriZ`, `p_block.sd.M9.37.+oriZ`),
+    `+oriX LB 17`=format_cell(`delay.nz.LB.17.+oriX`, `p_block.tp.LB.17.+oriX`,
+                              `p_block.mean.LB.17.+oriX`, `p_block.sd.LB.17.+oriX`),
+    `+oriZ LB 17`=format_cell(`delay.nz.LB.17.+oriZ`, `p_block.tp.LB.17.+oriZ`,
+                              `p_block.mean.LB.17.+oriZ`, `p_block.sd.LB.17.+oriZ`),
+    `+oriX LB 37`=format_cell(`delay.nz.LB.37.+oriX`, `p_block.tp.LB.37.+oriX`,
+                              `p_block.mean.LB.37.+oriX`, `p_block.sd.LB.37.+oriX`),
+    `+oriZ LB 37`=format_cell(`delay.nz.LB.37.+oriZ`, `p_block.tp.LB.37.+oriZ`,
+                              `p_block.mean.LB.37.+oriZ`, `p_block.sd.LB.37.+oriZ`)
+  ) |>
+  ungroup()
+
+tab.ter.pblock |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex", linesep="") |>
+  cat(file="../tables/velogp-ter-pblock.tex")
+
+tab.ter.pblock |>
+  kableExtra::kbl()
+```
+
+
+```{r echo=FALSE, fig.height=3, fig.width=7, warning=FALSE}
+ ABUNDANCE |>
+  filter(dataset=="LB_2023", genotype %in% c("WT", "+oriX", "+oriZ"),
+         between(pos, 1.2e6, 1.7e6)) |>
+ggplot() +
+  facet_wrap(vars(temperature), scales="free_y") +
+  geom_line(aes(x=pos/1e6, y=p_pred, color=genotype, group=sample)) +
+  geom_vline(data=ANNOTATIONS |> filter(label %in% paste0("ter", c("A", "B", "C", "D"))),
+             aes(xintercept=(begin+end)/2e6)) +
+  geom_text(data=ANNOTATIONS |> filter(label %in% paste0("ter", c("A", "B", "C", "D"))),
+             aes(x=(begin+end)/2e6, y=-Inf, label=label), vjust=-0.2) +
+  labs(x="genomic location (x) [Mbb]", y="obs. P(x)", color="temperature", shape="", color="") +
+  theme(legend.position = c(0.8, 0.2),
+        legend.margin = margin(0,0,0,0),legend.spacing.y=unit(0, "pt"),
+        legend.box.margin = margin(5, 0, 0, 0, unit="pt"),
+        legend.box = "vertical",
+        legend.title = element_blank(),
+        legend.spacing = unit(0, "pt"),
+        legend.key.spacing.y = unit(0, "pt"),
+        legend.key.height = unit(10, "pt"))
+```
+
+
