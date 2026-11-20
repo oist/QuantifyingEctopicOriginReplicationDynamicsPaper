@@ -1397,8 +1397,8 @@ tab.stalls.m9_9 |>
 ## ter Site blocking probabilities
 
 ```{r}
-format_cell <- function(d, tp, p, p.sd)
-  if_else((d < 1.0)  | (tp > 0.01), "--",
+format_cell <- function(d, tp, p, p.sd, th=0.01)
+  if_else((d < 1.0)  | (tp > th), "--",
           sprintf("%.0f $\\pm$ %.1f", p*100, p.sd*100))
 
 tab.ter.pblock <- STALLS |>
@@ -1413,7 +1413,8 @@ tab.ter.pblock <- STALLS |>
   reframe(
     site,
     `+oriZ M9 37`=format_cell(`delay.nz.M9.37.+oriZ`, `p_block.tp.M9.37.+oriZ`,
-                              `p_block.mean.M9.37.+oriZ`, `p_block.sd.M9.37.+oriZ`),
+                              `p_block.mean.M9.37.+oriZ`, `p_block.sd.M9.37.+oriZ`,
+                              th=0.05),
     `+oriX LB 17`=format_cell(`delay.nz.LB.17.+oriX`, `p_block.tp.LB.17.+oriX`,
                               `p_block.mean.LB.17.+oriX`, `p_block.sd.LB.17.+oriX`),
     `+oriZ LB 17`=format_cell(`delay.nz.LB.17.+oriZ`, `p_block.tp.LB.17.+oriZ`,
@@ -1426,11 +1427,16 @@ tab.ter.pblock <- STALLS |>
   ungroup()
 
 tab.ter.pblock |>
-  knitr::kable(booktabs=TRUE, escape=FALSE, format="latex", linesep="") |>
+  knitr::kable(col.names=c("site", "+oriZ", rep(c("+oriX", "+oriZ"), 2)),
+               format="latex", escape=FALSE, booktabs=TRUE, linesep="") |>
+  kableExtra::add_header_above(c(" " = 1, "M9 37$^\\circ$C" = 1,  "LB 17$^\\circ$C" = 2,
+                                  "LB 37$^\\circ$C"=2), escape=FALSE)  |>
   cat(file="../tables/velogp-ter-pblock.tex")
 
 tab.ter.pblock |>
-  kableExtra::kbl()
+  kableExtra::kbl(col.names=c("site", "+oriZ", rep(c("+oriX", "+oriZ"), 2))) |>
+  kableExtra::add_header_above(c(" " = 1, "M9 37$^\\circ$C" = 1,  "LB 17$^\\circ$C" = 2,
+                                  "LB 37$^\\circ$C"=2)) 
 ```
 
 
