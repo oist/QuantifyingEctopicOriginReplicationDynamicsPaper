@@ -70,7 +70,7 @@ SAMPLES <- expand.grid(
     strain=c("MG1655", "RCe504", "JD1181"),
     temperature=c(37),
     rep=c(1,2,3),
-    velogp=c(".m1-0.1")) |>
+    velogp=c(".m1-0.2")) |>
   mutate(
     sample_idx=1:n(),
     origin=STRAIN.ORIGINS[as.character(strain)],
@@ -361,7 +361,7 @@ p.de <- GENES.DE |>
     scale_linetype_manual(values="solid", breaks="q", labels=expression(" DNA abd. " * log[2]* " fold change")) +
     scale_color_manual(breaks=c("concordant", "amplified", "repressed"),
                        labels=c("concordant gene", "amplified gene", "repressed gene"),
-                       values=c("skyblue", "forestgreen", "firebrick")) +
+                       values=c("#6CA6A9", "#C45306", "#823B68")) +
     guides(color=guide_legend(nrow=1)) +
     labs(color="", linetype="", y=expression("mRNA abd. " * log[2] * " fold change"), x="genomic location [Mbp]") +
     theme(legend.position="bottom", legend.margin = margin(-5, 0, 0, 0),
@@ -386,7 +386,7 @@ tab.de.classes <- GENES.DE |>
 
 tab.de.classes |>
   knitr::kable(booktabs=TRUE, escape=FALSE, linesep="", format="latex") |>
-  cat(file="../plots/rnaseq-de-classes.tex")
+  cat(file="../tables/rnaseq-de-classes.tex")
 
 tab.de.classes |>
   knitr::kable(booktabs=TRUE, escape=FALSE)
@@ -427,7 +427,7 @@ GENES.DE |>
 
 tab.chemotaxis |>
   knitr::kable(booktabs = TRUE, escape=FALSE, linesep="", format="latex") |>
-  cat(file="../plots/rnaseq-chemotaxis.tex")
+  cat(file="../tables/rnaseq-chemotaxis.tex")
 
 tab.chemotaxis |>
   knitr::kable(booktabs = TRUE, escape=FALSE)
@@ -528,7 +528,7 @@ tab.go.sig <- GO.SIG |>
 
 tab.go.sig |>
   knitr::kable(booktabs=TRUE, escape=FALSE, linesep="", format="latex") |>
-  cat(file="../plots/rnaseq-go.tex")
+  cat(file="../tables/rnaseq-go.tex")
 
 tab.go.sig |>
   knitr::kable(booktabs=TRUE, escape=FALSE) 
@@ -555,7 +555,7 @@ tab.pathway.sig <- PATHWAYS.SIG |>
 
 tab.pathway.sig |>
   knitr::kable(booktabs=TRUE, escape=FALSE, linesep="", format="latex") |>
-  cat(file="../plots/rnaseq-pathway.tex")
+  cat(file="../tables/rnaseq-pathway.tex")
 
 tab.pathway.sig |>
   knitr::kable(booktabs=TRUE, escape=FALSE)
@@ -622,7 +622,7 @@ tab.regulon.sig <- REGULONS.SIG |>
 
 tab.regulon.sig |>
   knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  cat(file="../plots/rnaseq-regulon.tex")
+  cat(file="../tables/rnaseq-regulon.tex")
 
 tab.regulon.sig |>
   knitr::kable(booktabs=TRUE, escape=FALSE)
@@ -666,7 +666,7 @@ tab.regulon.fry <- REGULONS.FRY |>
 
 tab.regulon.fry |>
   knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  cat(file="../plots/rnaseq-regulon-fry.tex")
+  cat(file="../tables/rnaseq-regulon-fry.tex")
 
 tab.regulon.fry |>
   knitr::kable(booktabs=TRUE, escape=FALSE)
@@ -817,7 +817,7 @@ tab.regulator.link <- REGULATOR.LINK |>
 
 tab.regulator.link |>
   knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  cat(file="../plots/rnaseq-regulator-link.tex")
+  cat(file="../tables/rnaseq-regulator-link.tex")
 
 tab.regulator.link |>
   knitr::kable(booktabs=TRUE, escape=FALSE)
@@ -862,7 +862,7 @@ tab.regulator.dosage <- REGULATOR.DOSAGE |>
 
 tab.regulator.dosage |>
   knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  cat(file="../plots/rnaseq-regulator-dosage.tex")
+  cat(file="../tables/rnaseq-regulator-dosage.tex")
 
 tab.regulator.dosage |>
   knitr::kable(booktabs=TRUE, escape=FALSE)
