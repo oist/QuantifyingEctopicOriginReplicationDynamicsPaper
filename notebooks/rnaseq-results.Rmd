@@ -173,6 +173,60 @@ COUNTS <- SAMPLES |>
   filter(gene_biotype != "ercc_spikein")
 ```
 
+# Highest expressed operatons
+
+```{r include=FALSE}
+## (1) Operon ID
+## (2) Operon name
+## (3) First gene-position left
+## (4) Last gene-position right
+## (5) DNA strand where the operon is coded
+## (6) Number of genes contained in the operon
+## (7) Name or Blattner number of the gene(s) contained in the operon
+## (8) Evidence that support the existence of the operon's TUs
+## (9) Evidence confidence level (Confirmed, Strong, Weak)
+OPERONS <- read_tsv("../data/meta/RegulonDB/OperonSet.tsv", col_names=c(
+  "operon", "name", "start", "end", "strand", "ngenes", "genes", "support", "evidence"
+), comment="#", skip=1) |>
+  separate_longer_delim(genes, delim="|") |>
+  rename(gene=genes)|>
+  mutate(start=as.numeric(start),
+         end=as.numeric(end),
+         strand=recode(strand, forward="+", reverse="-"))
+```
+
+
+```{r}
+HIGHEST <- COUNTS |>
+  group_by(sample_idx) |>
+  mutate(rpkm=1e9*count/(sum(count)*(End-Start))) |>
+  ungroup() |>
+  left_join(OPERONS |> 
+              reframe(Operon=name, Start.Operon=start, End.Operon=end, Strand.Operon=strand, gene),
+            join_by(gene, Strand == Strand.Operon, Start >= Start.Operon, End <= End.Operon)) |>
+  reframe(chr="U00096.3",
+          start=if_else(!is.na(Operon), Start.Operon, Start),
+          end=if_else(!is.na(Operon), End.Operon, End),
+          strand=Strand,
+          name=if_else(!is.na(Operon), Operon, gene),
+          gene=gene,
+          rpkm) |>
+  group_by(chr, start, end, strand, name) |>
+  summarise(rpkm.mean=mean(rpkm), rpkm.sd=sd(rpkm), genes=paste0(unique(gene), collapse=",")) |>
+  rename(rpkm=rpkm.mean) |>
+  arrange(desc(rpkm)) |>
+  ungroup() |>
+  slice_head(n=100)
+
+cat("##gff-version 3\n", file="../data/meta/highly_expressed.gff")
+HIGHEST |> 
+  mutate(source="rna-seq", type="highly_expressed", phase=".",
+         attrs=paste0("ID=", name, ";Genes=",genes,";")) |>
+  select(chr, source, type, start, end, rpkm, strand, phase, attrs) |>
+  write_tsv("../data/meta/highly_expressed.gff", col_names=FALSE, append=TRUE)
+```
+
+
 ## Differential gene expression tests
 
 ```{r message=FALSE, include=FALSE}
@@ -315,6 +369,27 @@ p.de <- GENES.DE |>
           plot.margin = unit(c(5,5,5,5), "pt"))
 ggsave("../plots/rnaseq-de.pdf", p.de, height=3, width=5)
 p.de
+```
+
+The number of DE genes in each class is:
+
+```{r echo=FALSE}
+tab.de.classes <- GENES.DE |>
+  group_by(genotype) |>
+  summarise(DE=n(),
+            concordant=sum(class == "concordant"),
+            discordant=sum(class != "concordant"),
+            amplified=sum(class == "amplified"),
+            repressed=sum(class == "repressed")) |>
+  mutate(genotype=substring(genotype, 2)) |>
+  rename(strain=genotype)
+
+tab.de.classes |>
+  knitr::kable(booktabs=TRUE, escape=FALSE, linesep="", format="latex") |>
+  cat(file="../plots/rnaseq-de-classes.tex")
+
+tab.de.classes |>
+  knitr::kable(booktabs=TRUE, escape=FALSE)
 ```
 
 The following plot shows the correlation between DNA and RNA abundance ratios (both in log-space) for genes with a log2 foldchange between -2 and 2.
