@@ -1026,7 +1026,6 @@ ggsave("../plots/velogp-rrnaH.pdf", p.rrH, width=3, height=2)
 p.rrH
 ```
 
-
 ## Stalls at rRNA operons
 
 ```{r echo=FALSE, fig.height=3, fig.width=3}
@@ -1058,6 +1057,8 @@ ggplot() +
 ggsave("../plots/velogp-rrna.pdf", p.rrna, width=3, height=3)
 p.rrna
 ```
+
+## Stalls at rRNA and ter sites
 
 ```{r include=FALSE}
 TICKS <- bind_rows(
@@ -1098,20 +1099,6 @@ GLEN <- max(ABUNDANCE |> pull(pos))
 R.MAX <- 40
 
 STALLS <- VX |>
-  # This fixes p_block to be 1.0 if the delay causes forks to meet inside the site.
-  # Without this, p_block is NA in that case, which for ter sites doesn't reallt make sense
-  # In the latest version of VeloGP this is fixed, but we do it here to fix it for
-  # older results
-  mutate(
-    # Fork entering first, and arrival of the opposite fork
-    t_enter = pmin(origin_forward_enter, origin_reverse_enter),
-    t_2     = pmax(origin_forward_enter, origin_reverse_enter),
-    # Exit of the first fork without delay (time_s - delay_s = crossing time at g = 1)
-    t_1     = t_enter + (time_s - delay_s),
-    # Forks meet inside the feature only because of the delay -> complete blocking
-    p_block = if_else(is.na(p_block) & !is.na(t_2) & t_1 < t_2, 1, p_block)
-  ) |>
-  select(-t_enter, -t_2, -t_1) |>
   mutate(genotype=factor(genotype, levels=c("+oriX", "+oriZ", "WT", "+oriX -tus", "+oriZ -tus")),
          group=if_else(!is.na(rrna), rrna, name)) |>
   group_by(dataset, temperature, genotype, medium, chr, group, sample_idx) |>
@@ -1123,6 +1110,7 @@ STALLS <- VX |>
             pos.max=max(begin),
             rrna=rrna[1],
             name=if_else(is.na(rrna), name[1], NA),
+            direction=if(length(unique(direction)) == 1) direction[1] else NA,
             .groups="drop") |>
   group_by(dataset, temperature, genotype, medium, chr, group) |>
   summarise(delay.mean=mean(delay),
@@ -1133,6 +1121,7 @@ STALLS <- VX |>
             p_block.tp=tryCatch(
               t.test(p_block, mu=0, alternative="greater")$p.value,
               error=function(x) {NA}),
+            direction.fwd=sum(direction=="+") / n(),
             pos=first(pos), pos.min=first(pos.min), pos.max=first(pos.max),
             rrna=first(rrna), name=first(name),
             .groups="drop") |>
@@ -1397,13 +1386,14 @@ tab.stalls.m9_9 |>
 ## ter Site blocking probabilities
 
 ```{r}
-format_cell <- function(d, tp, p, p.sd, th=0.01)
-  if_else((d < 1.0)  | (tp > th), "--",
+format_cell <- function(d,  tp, p, p.sd, th=1.0)
+  if_else(is.na(d) | (d < 1.0)  | (tp > th), "--",
           sprintf("%.0f $\\pm$ %.1f", p*100, p.sd*100))
 
 tab.ter.pblock <- STALLS |>
   filter((dataset=="LB_2023") | ((dataset=="M9_2025") & (medium=="M9")),
          name %in% c("terA", "terB", "terC", "terD")) |>
+  filter(direction.fwd==0) |>
   mutate(p_block.tp=if_else(is.na(p_block.tp), 1.0, p_block.tp),
          site=factor(name, levels=c("terB", "terC", "terA", "terD"))) |>
   pivot_wider(id_cols="site", names_from=c("medium", "temperature", "genotype"),

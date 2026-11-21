@@ -254,7 +254,7 @@ TIMING |>
                                              "$"))
   ) |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
-  cat(file="../plots/skovgaard25/velogp-skovgaard25.tex")
+  cat(file="../tables/skovgaard25/velogp-skovgaard25.tex")
 ```
 
 # Replisome velocity

@@ -1,5 +1,2 @@
 data/meta/*.bwaidx
-plots/*.pdf
-plots/*.tex
-tables/*.tex
 notebooks/*.nb.html
