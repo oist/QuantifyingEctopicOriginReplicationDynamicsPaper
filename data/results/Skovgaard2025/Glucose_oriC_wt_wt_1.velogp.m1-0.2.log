@@ -11,6 +11,43 @@
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz
     log: /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.velogp.m1-0.2.log
+    step script:
+    | #!/bin/bash
+    | shopt -s nocasematch
+    | if [[ "True" == "true" || "True" -gt 0 ]]; then
+    |   VELOGP_ERRORMODEL="--error-model"
+    | else
+    |   VELOGP_ERRORMODEL=""
+    | fi
+    | PYTHONPATH="/home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp" python -m velogp \
+    |   --cores "4" \
+    |   --genome "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.fna" \
+    |   --gff "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.gff" \
+    |   --bed "/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/origins.bed" \
+    |   --columns "seq,midpoint,sample_coverage_avg,sample_coverage_avg_stderr,sample_mappable" \
+    |   --vx-feature-types "rRNA" \
+    |   --vx-feature-names "terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ" \
+    |   --vt-covariance "m1" \
+    |   --vt-timescale "0.2" \
+    |   --vt-magnitude "0.25" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz" \
+    |   --out-model "" \
+    |   --out-objects "" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf" \
+    |   --origins "oriC" \
+    |   --growthrate "$(awk -F'\t' '$1 == "Glucose_oriC_wt_wt_1" { print $2 }' '/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/Skovgaard2025/growthrates.tab')" \
+    |   --seed "42" \
+    |   --perturbation-rejects "5" \
+    |   --perturbation-reduction "0.8408964" \
+    |   --perturbation-min "0.001" \
+    |   ${VELOGP_ERRORMODEL} \
+    |    \
+    |   "/bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.abd.w1000bp.gz"
+    executor: srun -p compute --job-name='Glucose_oriC_wt_wt_1.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/tmpbxbyv0es
+    running step ...
 *** SETTINGS
 Random seed: 42
 Number of cores: 4
@@ -64,7 +101,7 @@ Data:
     fitted on 4353 pairs of adjacent windows
     overdispersion d: 0.002982 (relative std. error sqrt(d) = 0.05461)
     mean pair variance / q^2: 10.788, / (q^2 + d * abundance^2): 1.001
-  mean weight: 0.001
+  mean weight: 0.0005668
 *** FITTING MODEL
 Stochastic optimization of v0, delays, h(t) and g(x)
 Round 1 (accept): loss=46870.4 ---> 3423.6, perturb=1.0000, rejects=0
@@ -134,7 +171,7 @@ Round 58: perturb=0.3536 ---> 0.2973 after 5 rejects
 Round 58 (reject): loss=3256.7 -/-> 3259.8, perturb=0.2973, rejects=1
 Round 59 (reject): loss=3256.7 -/-> 3270.8, perturb=0.2973, rejects=2
 Round 60 (reject): loss=3256.7 -/-> 3264.7, perturb=0.2973, rejects=3
-Round 61 (reject): loss=3256.7 -/-> 3270.1, perturb=0.2973, rejects=4
+Round 61 (reject): loss=3256.7 -/-> 3268.5, perturb=0.2973, rejects=4
 Round 62 (reject): loss=3256.7 -/-> 3280.7, perturb=0.2973, rejects=5
 Round 63: perturb=0.2973 ---> 0.2500 after 5 rejects
 Round 63 (reject): loss=3256.7 -/-> 3271.9, perturb=0.2500, rejects=1
@@ -501,11 +538,23 @@ Round 392 (reject): loss=3252.2 -/-> 3252.2, perturb=0.0012, rejects=5
 Round 393: perturb=0.0012 ---> 0.0010 after 5 rejects
 Finalizing v0, g() and h() until the object cannot be further improved
 *** COMPUTING POSTERIOR DISTRIBUTIONS
+Replication time C: 2997 [s], baseline velocity v0 (log-mean of v(t) over [0, C]): 807.0 [bp/s]
 *** SAVING RESULTS
-Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-ejrsrc1s/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz
-Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-ejrsrc1s/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz
-Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-ejrsrc1s/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz
+Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz
+Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz
+Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz
 /home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp/velogp/model.py:37: UserWarning: torch.searchsorted(): input value tensor is non-contiguous, this will lower the performance due to extra data copy when converting non-contiguous tensor to contiguous, please use contiguous input value tensor if possible. This message will only appear once per program. (Triggered internally at /home/conda/feedstock_root/build_artifacts/libtorch_1786372131199/work/aten/src/ATen/native/BucketizationUtils.h:32.)
   return (torch.searchsorted(g, v, right=True) - 1).reshape(x.shape)
-Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-ejrsrc1s/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf
-Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-ejrsrc1s/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf
+Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf
+Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glucose_oriC_wt_wt_1-9l0zc5s6/velogp_abundance_file/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glucose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz ...
+    step done.

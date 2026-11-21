@@ -1,0 +1,231 @@
+*** VELOGP
+    input:
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S022_S22_M9M_CE_MG1655_R2_S22.abd.w1000bp.gz
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.fna
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.gff
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/origins.bed
+    output:
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.abd.gz
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.abd.pdf
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.vt.gz
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.vt.pdf
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.vx.gz
+    log: /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.log
+    step script:
+    | #!/bin/bash
+    | shopt -s nocasematch
+    | if [[ "True" == "true" || "True" -gt 0 ]]; then
+    |   VELOGP_ERRORMODEL="--error-model"
+    | else
+    |   VELOGP_ERRORMODEL=""
+    | fi
+    | PYTHONPATH="/home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp" python -m velogp \
+    |   --cores "4" \
+    |   --genome "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.fna" \
+    |   --gff "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.gff" \
+    |   --bed "/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/origins.bed" \
+    |   --columns "seq,midpoint,coverage_ratio,coverage_ratio_stderr,ratio_mappable" \
+    |   --vx-feature-types "rRNA" \
+    |   --vx-feature-names "terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ" \
+    |   --vt-covariance "m1" \
+    |   --vt-timescale "0.2" \
+    |   --vt-magnitude "0.25" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S022_S22_M9M_CE_MG1655_R2_S22-q5y7x7wd/velogp_abundance_file/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S022_S22_M9M_CE_MG1655_R2_S22-q5y7x7wd/velogp_abundance_file/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S022_S22_M9M_CE_MG1655_R2_S22-q5y7x7wd/velogp_abundance_file/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.vx.gz" \
+    |   --out-model "" \
+    |   --out-objects "" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S022_S22_M9M_CE_MG1655_R2_S22-q5y7x7wd/velogp_abundance_file/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S022_S22_M9M_CE_MG1655_R2_S22-q5y7x7wd/velogp_abundance_file/S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr.abd.pdf" \
+    |   --origins "oriC" \
+    |   --growthrate "$(awk -F'\t' '$1 == "S022_S22_M9M_CE_MG1655_R2_S22" { print $2 }' '/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/M9_2025/growthrates.tab')" \
+    |   --seed "42" \
+    |   --perturbation-rejects "5" \
+    |   --perturbation-reduction "0.8408964" \
+    |   --perturbation-min "0.001" \
+    |   ${VELOGP_ERRORMODEL} \
+    |   --gff /bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/highly_expressed.gff --vx-feature-types highly_expressed \
+    |   "/bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S022_S22_M9M_CE_MG1655_R2_S22.abd.w1000bp.gz"
+    executor: srun -p compute --job-name='S022_S22_M9M_CE_MG1655_R2_S22.velogp.m1-0.2-highexpr' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S022_S22_M9M_CE_MG1655_R2_S22-q5y7x7wd/tmplexv52k7
+    running step ...
+Merging vx feature yoeI into previous feture plaP due to overlap
+Merging vx feature rrsG-gltW-rrlG-rrfG into previous feture rna-b2588 due to overlap
+Merging vx feature rna-b2589 into previous feture rna-b2588,rrsG-gltW-rrlG-rrfG due to overlap
+Merging vx feature rna-b2591 into previous feture rna-b2588,rrsG-gltW-rrlG-rrfG,rna-b2589 due to overlap
+Merging vx feature yidD into previous feture rpmH-rnpA due to overlap
+Merging vx feature rrsB-gltT-rrlB-rrfB into previous feture rna-b3968 due to overlap
+Merging vx feature rna-b3970 into previous feture rna-b3968,rrsB-gltT-rrlB-rrfB due to overlap
+Merging vx feature rna-b3971 into previous feture rna-b3968,rrsB-gltT-rrlB-rrfB,rna-b3970 due to overlap
+*** SETTINGS
+Random seed: 42
+Number of cores: 4
+Perturbation: reduce by 0.84090 after 5 rejects
+Genome configuration:
+  chromosome U00096.3: 4641652bp, circular
+    origins: 3925860 (oriC)
+    allow for spatial velocity modulation at:
+      20815-21079 (rpsT): 264bp, delayscale 0.01
+      122092-129337 (pdhR-aceEF-lpdA): 7245bp, delayscale 0.01
+      189712-191709 (rpsB-tsf): 1997bp, delayscale 0.01
+      191855-192581 (pyrH): 726bp, delayscale 0.01
+      192872-193430 (frr): 558bp, delayscale 0.01
+      223771-225313 (rna-b0201): 1542bp, delayscale 0.01
+      225759-228663 (rna-b0204): 2904bp, delayscale 0.01
+      228756-228876 (rna-b0205): 120bp, delayscale 0.01
+      426137-430477 (yajC-secDF): 4340bp, delayscale 0.01
+      446815-451611 (cyoABCDE): 4796bp, delayscale 0.01
+      455133-456432 (tig): 1299bp, delayscale 0.01
+      461451-461724 (hupB): 273bp, delayscale 0.01
+      494076-495011 (ybaB-recR): 935bp, delayscale 0.01
+      497175-497820 (adk): 645bp, delayscale 0.01
+      599671-599694 (terH): 23bp, delayscale 0.01
+      625411-625434 (terI): 23bp, delayscale 0.01
+      638945-641319 (ahpCF): 2374bp, delayscale 0.01
+      657292-657502 (cspE): 210bp, delayscale 0.01
+      664102-669037 (rsfS-rlmH-mrdAB-rlpA): 4935bp, delayscale 0.01
+      696430-697134 (metT-leuW-glnUW-metU-glnVX): 704bp, delayscale 0.01
+      754658-754691 (ybgV): 33bp, delayscale 0.01
+      777740-780390 (tolB-pal-ybgF): 2650bp, delayscale 0.01
+      780554-780919 (lysT-valT-lysW): 365bp, delayscale 0.01
+      781068-781223 (valZ-lysY): 155bp, delayscale 0.01
+      781369-781445 (lysZ): 76bp, delayscale 0.01
+      786843-787596 (gpmA): 753bp, delayscale 0.01
+      850332-850966 (yliM-ompX): 634bp, delayscale 0.01
+      925884-926444 (infA-serW): 560bp, delayscale 0.01
+      939428-940721 (serS): 1293bp, delayscale 0.01
+      961201-964113 (rpsA-ihfB): 2912bp, delayscale 0.01
+      985894-986983 (ompF): 1089bp, delayscale 0.01
+      1015952-1016471 (fabA): 519bp, delayscale 0.01
+      1019013-1020054 (ompA): 1041bp, delayscale 0.01
+      1082205-1082228 (terE): 23bp, delayscale 0.01
+      1146794-1153181 (rpmF-plsX-fabHDG): 6387bp, delayscale 0.01
+      1195123-1196374 (icd): 1251bp, delayscale 0.01
+      1279527-1279550 (terD): 23bp, delayscale 0.01
+      1292509-1292923 (hns): 414bp, delayscale 0.01
+      1301182-1306769 (oppABCDF): 5587bp, delayscale 0.01
+      1341745-1341768 (terA): 23bp, delayscale 0.01
+      1350251-1351040 (fabI): 789bp, delayscale 0.01
+      1609157-1609180 (terC): 23bp, delayscale 0.01
+      1684226-1684249 (terB): 23bp, delayscale 0.01
+      1719876-1720344 (slyB): 468bp, delayscale 0.01
+      1757421-1757658 (lpp): 237bp, delayscale 0.01
+      1795253-1802571 (thrS-infC-rpmI-rplT-pheMST-ihfA): 7318bp, delayscale 0.01
+      1862771-1864735 (gapA-yeaD): 1964bp, delayscale 0.01
+      1907226-1907592 (yobF-cspC): 366bp, delayscale 0.01
+      1908261-1908549 (yebO): 288bp, delayscale 0.01
+      1908623-1908767 (mgrB): 144bp, delayscale 0.01
+      1946855-1948633 (nudB-yebC-ruvC): 1778bp, delayscale 0.01
+      1948750-1950523 (aspS): 1773bp, delayscale 0.01
+      1991748-1992118 (glyW-cysT-leuZ): 370bp, delayscale 0.01
+      2001912-2003607 (fliCX): 1695bp, delayscale 0.01
+      2079032-2079362 (yeeX): 330bp, delayscale 0.01
+      2085704-2087115 (plaP,yoeI): 1411bp, delayscale 0.01
+      2099862-2101269 (gnd-gndA): 1407bp, delayscale 0.01
+      2282517-2282802 (rplY): 285bp, delayscale 0.01
+      2311646-2312750 (ompC): 1104bp, delayscale 0.01
+      2317664-2317687 (terF): 23bp, delayscale 0.01
+      2377356-2377379 (terG): 23bp, delayscale 0.01
+      2413470-2416892 (ackA-pta): 3422bp, delayscale 0.01
+      2433012-2433927 (accD): 915bp, delayscale 0.01
+      2440385-2441606 (fabB): 1221bp, delayscale 0.01
+      2520931-2521329 (valUXY-lysV): 398bp, delayscale 0.01
+      2533764-2536344 (ptsHI-crr): 2580bp, delayscale 0.01
+      2576245-2576268 (terJ): 23bp, delayscale 0.01
+      2630958-2634071 (guaBA): 3113bp, delayscale 0.01
+      2656536-2659468 (hscBA-fdx-iscX): 2932bp, delayscale 0.01
+      2659563-2662132 (iscRSUA): 2569bp, delayscale 0.01
+      2724448-2725747 (kgtP): 1299bp, delayscale 0.01
+      2726069-2731158 (rna-b2588,rrsG-gltW-rrlG-rrfG,rna-b2589,rna-b2591): 5089bp, delayscale 0.01
+      2744183-2746186 (rpsP-rimM-trmD-rplS): 2003bp, delayscale 0.01
+      2750115-2750709 (grpE): 594bp, delayscale 0.01
+      2755593-2755956 (ssrA): 363bp, delayscale 0.01
+      2817784-2818646 (serV-argVYZQ): 862bp, delayscale 0.01
+      2818961-2819147 (csrA): 186bp, delayscale 0.01
+      2906643-2909667 (pyrG-eno): 3024bp, delayscale 0.01
+      3111266-3111326 (yqhJ): 60bp, delayscale 0.01
+      3210781-3214889 (rpsU-dnaG-rpoD): 4108bp, delayscale 0.01
+      3270216-3274908 (garPLRK-rnpB): 4692bp, delayscale 0.01
+      3322072-3322506 (secG-leuU): 434bp, delayscale 0.01
+      3330582-3333452 (rplU-rpmA-yhbE-obgE): 2870bp, delayscale 0.01
+      3377815-3378652 (rplM-rpsI): 837bp, delayscale 0.01
+      3405436-3407267 (accBC): 1831bp, delayscale 0.01
+      3410280-3411568 (dusB-fis): 1288bp, delayscale 0.01
+      3423423-3423543 (rna-b3272): 120bp, delayscale 0.01
+      3423668-3423788 (rna-b3274): 120bp, delayscale 0.01
+      3423880-3426784 (rna-b3275): 2904bp, delayscale 0.01
+      3427221-3428763 (rna-b3278): 1542bp, delayscale 0.01
+      3439616-3442472 (rpsMKD-rpoA-rplQ): 2856bp, delayscale 0.01
+      3442618-3448150 (rplNXE-rpsNH-rplFR-rpsE-rpmD-rplO-secY-rpmJ): 5532bp, delayscale 0.01
+      3448314-3453271 (rpsJ-rplCDWB-rpsS-rplV-rpsC-rplP-rpmC-rpsQ): 4957bp, delayscale 0.01
+      3470145-3474553 (rpsLG-fusA-tufA): 4408bp, delayscale 0.01
+      3477907-3478498 (slyD): 591bp, delayscale 0.01
+      3720049-3720262 (cspA): 213bp, delayscale 0.01
+      3810343-3812560 (yicR-rpmBG-mutM): 2217bp, delayscale 0.01
+      3884336-3885074 (rpmH-rnpA,yidD): 738bp, delayscale 0.01
+      3915553-3922441 (atpIBEFHAGDC): 6888bp, delayscale 0.01
+      3941808-3943350 (rna-b3756): 1542bp, delayscale 0.01
+      3943704-3946608 (rna-b3758): 2904bp, delayscale 0.01
+      3946700-3946820 (rna-b3759): 120bp, delayscale 0.01
+      3946957-3947033 (trpt): 76bp, delayscale 0.01
+      3966231-3967677 (rhoL-rho): 1446bp, delayscale 0.01
+      3982375-3982812 (argX-hisR-leuT-proM): 437bp, delayscale 0.01
+      4035531-4037073 (rna-b3851): 1542bp, delayscale 0.01
+      4037519-4040424 (rna-b3854): 2905bp, delayscale 0.01
+      4040517-4040637 (rna-b3855): 120bp, delayscale 0.01
+      4058407-4060231 (bipA): 1824bp, delayscale 0.01
+      4100810-4101431 (sodA): 621bp, delayscale 0.01
+      4118515-4118761 (yiiU): 246bp, delayscale 0.01
+      4127013-4127226 (rpmE): 213bp, delayscale 0.01
+      4166659-4171757 (rna-b3968,rrsB-gltT-rrlB-rrfB,rna-b3970,rna-b3971): 5098bp, delayscale 0.01
+      4175388-4177129 (thrU-tyrU-glyT-thrT-tufB): 1741bp, delayscale 0.01
+      4177358-4178289 (secE-nusG): 931bp, delayscale 0.01
+      4178447-4189574 (rplKAJL-rpoBC): 11127bp, delayscale 0.01
+      4200281-4200554 (hupA): 273bp, delayscale 0.01
+      4208147-4209689 (rna-b4007): 1542bp, delayscale 0.01
+      4210043-4212947 (rna-b4009): 2904bp, delayscale 0.01
+      4213040-4213160 (rna-b4010): 120bp, delayscale 0.01
+      4370688-4372672 (groSL): 1984bp, delayscale 0.01
+      4375699-4376266 (efp): 567bp, delayscale 0.01
+      4392360-4392659 (glyVXY): 299bp, delayscale 0.01
+      4425118-4426558 (rpsF-priB-rpsR-rplI): 1440bp, delayscale 0.01
+Parameters:
+  growth rate: 0.93 [1/h]
+  v(t) covariance: m1 (makes v(t) 1 times continuously differentiable)
+  v(t) timescale: 537 [s] (= 0.2 doublingtimes)
+  log v(t) std. err: 0.25
+  v(x) delay scale: 0.01
+Data:
+  data points: 4429 (95% of 4642 points pre-filtering)
+  mean value: 0.991
+  error model stderr^2 = q^2 + d * abundance^2 (used):
+    fitted on 4356 pairs of adjacent windows
+    overdispersion d: 9.931e-05 (relative std. error sqrt(d) = 0.009965)
+    mean pair variance / q^2: 1.676, / (q^2 + d * abundance^2): 1.002
+  mean weight: 4382
+*** FITTING MODEL
+Stochastic optimization of v0, delays, h(t) and g(x)
+Round 1 (accept): loss=1149071.4 ---> 3612.2, perturb=1.0000, rejects=0
+Round 2 (accept): loss=3612.2 ---> 3102.4, perturb=1.0000, rejects=0
+Round 3 (reject): loss=3102.4 -/-> 3998.4, perturb=1.0000, rejects=1
+srun: interrupt (one more within 1 sec to abort)
+srun: StepId=53348579.0 task 0: running
+Round 4 (reject): loss=3102.4 -/-> 3334.9, perturb=1.0000, rejects=2
+Round 5 (reject): loss=3102.4 -/-> 3211.3, perturb=1.0000, rejects=3
+srun: interrupt (one more within 1 sec to abort)
+srun: StepId=53348579.0 task 0: running
+Round 6 (reject): loss=3102.4 -/-> 3111.9, perturb=1.0000, rejects=4
+Round 7 (reject): loss=3102.4 -/-> 3593.0, perturb=1.0000, rejects=5
+Round 8: perturb=1.0000 ---> 0.8409 after 5 rejects
+Round 8 (accept): loss=3102.4 ---> 3047.3, perturb=0.8409, rejects=0
+Round 9 (accept): loss=3047.3 ---> 3038.7, perturb=0.8409, rejects=0
+Round 10 (reject): loss=3038.7 -/-> 3105.0, perturb=0.8409, rejects=1
+Round 11 (accept): loss=3038.7 ---> 3009.4, perturb=0.8409, rejects=0
+Round 12 (reject): loss=3009.4 -/-> 3082.9, perturb=0.8409, rejects=1
+Round 13 (accept): loss=3009.4 ---> 3000.1, perturb=0.8409, rejects=0
+Round 14 (reject): loss=3000.1 -/-> 3123.3, perturb=0.8409, rejects=1
+Round 15 (reject): loss=3000.1 -/-> 3066.3, perturb=0.8409, rejects=2
+Round 16 (accept): loss=3000.1 ---> 2940.0, perturb=0.8409, rejects=0
+Round 17 (reject): loss=2940.0 -/-> 3059.5, perturb=0.8409, rejects=1
+srun: Job step aborted: Waiting up to 32 seconds for job step to finish.
+slurmstepd-deigo010928: error: *** STEP 53348579.0 ON deigo010928 CANCELLED AT 2026-11-21T12:33:07 ***
+srun: error: deigo010928: task 0: Terminated

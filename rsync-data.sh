@@ -12,10 +12,12 @@ echo "Copying results from $host to $dir/data"
 rsync \
 	-rL \
 	--progress \
-	--include="results/"\
-	--include="meta/origins.bed"\
+	--include="meta/" \
+	--include="meta/*/" \
 	--include="meta/*/***" \
-	--include="growthrates.tab" \
+	--include="results/"\
+	--include="meta/origins*.bed"\
+	--include="growthrates*.tab" \
 	--include="results/*/"\
 	--include="*.stats" \
 	--include="*.mappability.bed" \

@@ -11,6 +11,43 @@
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz
     log: /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.velogp.m1-0.2.log
+    step script:
+    | #!/bin/bash
+    | shopt -s nocasematch
+    | if [[ "True" == "true" || "True" -gt 0 ]]; then
+    |   VELOGP_ERRORMODEL="--error-model"
+    | else
+    |   VELOGP_ERRORMODEL=""
+    | fi
+    | PYTHONPATH="/home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp" python -m velogp \
+    |   --cores "4" \
+    |   --genome "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.fna" \
+    |   --gff "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.gff" \
+    |   --bed "/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/origins.bed" \
+    |   --columns "seq,midpoint,sample_coverage_avg,sample_coverage_avg_stderr,sample_mappable" \
+    |   --vx-feature-types "rRNA" \
+    |   --vx-feature-names "terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ" \
+    |   --vt-covariance "m1" \
+    |   --vt-timescale "0.2" \
+    |   --vt-magnitude "0.25" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz" \
+    |   --out-model "" \
+    |   --out-objects "" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf" \
+    |   --origins "oriC" \
+    |   --growthrate "$(awk -F'\t' '$1 == "Fructose_oriC_wt_wt_1" { print $2 }' '/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/Skovgaard2025/growthrates.tab')" \
+    |   --seed "42" \
+    |   --perturbation-rejects "5" \
+    |   --perturbation-reduction "0.8408964" \
+    |   --perturbation-min "0.001" \
+    |   ${VELOGP_ERRORMODEL} \
+    |    \
+    |   "/bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.abd.w1000bp.gz"
+    executor: srun -p compute --job-name='Fructose_oriC_wt_wt_1.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/tmpyddyke00
+    running step ...
 *** SETTINGS
 Random seed: 42
 Number of cores: 4
@@ -64,7 +101,7 @@ Data:
     fitted on 4348 pairs of adjacent windows
     overdispersion d: 0.002856 (relative std. error sqrt(d) = 0.05344)
     mean pair variance / q^2: 10.380, / (q^2 + d * abundance^2): 1.002
-  mean weight: 0.001
+  mean weight: 0.0005401
 *** FITTING MODEL
 Stochastic optimization of v0, delays, h(t) and g(x)
 Round 1 (accept): loss=18904.8 ---> 3117.5, perturb=1.0000, rejects=0
@@ -93,9 +130,9 @@ Round 21 (reject): loss=3082.3 -/-> 3153.8, perturb=0.7071, rejects=3
 Round 22 (reject): loss=3082.3 -/-> 3119.7, perturb=0.7071, rejects=4
 Round 23 (reject): loss=3082.3 -/-> 3111.9, perturb=0.7071, rejects=5
 Round 24: perturb=0.7071 ---> 0.5946 after 5 rejects
-Round 24 (reject): loss=3082.3 -/-> 3105.0, perturb=0.5946, rejects=1
+Round 24 (reject): loss=3082.3 -/-> 3110.7, perturb=0.5946, rejects=1
 Round 25 (reject): loss=3082.3 -/-> 3119.2, perturb=0.5946, rejects=2
-Round 26 (reject): loss=3082.3 -/-> 3105.3, perturb=0.5946, rejects=3
+Round 26 (reject): loss=3082.3 -/-> 3095.3, perturb=0.5946, rejects=3
 Round 27 (reject): loss=3082.3 -/-> 3145.2, perturb=0.5946, rejects=4
 Round 28 (reject): loss=3082.3 -/-> 3098.2, perturb=0.5946, rejects=5
 Round 29: perturb=0.5946 ---> 0.5000 after 5 rejects
@@ -408,11 +445,23 @@ Round 299 (reject): loss=3063.0 -/-> 3063.0, perturb=0.0012, rejects=5
 Round 300: perturb=0.0012 ---> 0.0010 after 5 rejects
 Finalizing v0, g() and h() until the object cannot be further improved
 *** COMPUTING POSTERIOR DISTRIBUTIONS
+Replication time C: 3699 [s], baseline velocity v0 (log-mean of v(t) over [0, C]): 651.5 [bp/s]
 *** SAVING RESULTS
-Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-9ajfa8vt/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz
-Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-9ajfa8vt/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz
-Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-9ajfa8vt/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz
+Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz
+Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz
+Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz
 /home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp/velogp/model.py:37: UserWarning: torch.searchsorted(): input value tensor is non-contiguous, this will lower the performance due to extra data copy when converting non-contiguous tensor to contiguous, please use contiguous input value tensor if possible. This message will only appear once per program. (Triggered internally at /home/conda/feedstock_root/build_artifacts/libtorch_1786372131199/work/aten/src/ATen/native/BucketizationUtils.h:32.)
   return (torch.searchsorted(g, v, right=True) - 1).reshape(x.shape)
-Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-9ajfa8vt/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf
-Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-9ajfa8vt/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf
+Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf
+Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.velogp.m1-0.2.abd.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vt.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Fructose_oriC_wt_wt_1-sukvf846/velogp_abundance_file/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Fructose_oriC_wt_wt_1.velogp.m1-0.2.vx.gz ...
+    step done.

@@ -11,6 +11,43 @@
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.pdf
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vx.gz
     log: /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.log
+    step script:
+    | #!/bin/bash
+    | shopt -s nocasematch
+    | if [[ "True" == "true" || "True" -gt 0 ]]; then
+    |   VELOGP_ERRORMODEL="--error-model"
+    | else
+    |   VELOGP_ERRORMODEL=""
+    | fi
+    | PYTHONPATH="/home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp" python -m velogp \
+    |   --cores "4" \
+    |   --genome "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.fna" \
+    |   --gff "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.gff" \
+    |   --bed "/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/origins.bed" \
+    |   --columns "seq,midpoint,sample_coverage_avg,sample_coverage_avg_stderr,sample_mappable" \
+    |   --vx-feature-types "rRNA" \
+    |   --vx-feature-names "terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ" \
+    |   --vt-covariance "m1" \
+    |   --vt-timescale "0.2" \
+    |   --vt-magnitude "0.25" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vx.gz" \
+    |   --out-model "" \
+    |   --out-objects "" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.pdf" \
+    |   --origins "oriC" \
+    |   --growthrate "$(awk -F'\t' '$1 == "Glycerol_oriC_dnaA1112_wt_1" { print $2 }' '/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/Skovgaard2025/growthrates.tab')" \
+    |   --seed "42" \
+    |   --perturbation-rejects "5" \
+    |   --perturbation-reduction "0.8408964" \
+    |   --perturbation-min "0.001" \
+    |   ${VELOGP_ERRORMODEL} \
+    |    \
+    |   "/bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.abd.w1000bp.gz"
+    executor: srun -p compute --job-name='Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/tmpkh4x4387
+    running step ...
 *** SETTINGS
 Random seed: 42
 Number of cores: 4
@@ -64,7 +101,7 @@ Data:
     fitted on 4349 pairs of adjacent windows
     overdispersion d: 0.002935 (relative std. error sqrt(d) = 0.05418)
     mean pair variance / q^2: 10.583, / (q^2 + d * abundance^2): 1.002
-  mean weight: 0.001
+  mean weight: 0.0005173
 *** FITTING MODEL
 Stochastic optimization of v0, delays, h(t) and g(x)
 Round 1 (accept): loss=20272.6 ---> 3386.2, perturb=1.0000, rejects=0
@@ -83,8 +120,8 @@ Round 12 (reject): loss=3377.6 -/-> 3463.4, perturb=0.8409, rejects=4
 Round 13 (accept): loss=3377.6 ---> 3375.6, perturb=0.8409, rejects=0
 Round 14 (reject): loss=3375.6 -/-> 3376.1, perturb=0.8409, rejects=1
 Round 15 (reject): loss=3375.6 -/-> 3535.1, perturb=0.8409, rejects=2
-Round 16 (reject): loss=3375.6 -/-> 3395.1, perturb=0.8409, rejects=3
-Round 17 (reject): loss=3375.6 -/-> 3415.5, perturb=0.8409, rejects=4
+Round 16 (reject): loss=3375.6 -/-> 3400.7, perturb=0.8409, rejects=3
+Round 17 (reject): loss=3375.6 -/-> 3384.2, perturb=0.8409, rejects=4
 Round 18 (reject): loss=3375.6 -/-> 3379.8, perturb=0.8409, rejects=5
 Round 19: perturb=0.8409 ---> 0.7071 after 5 rejects
 Round 19 (reject): loss=3375.6 -/-> 3377.7, perturb=0.7071, rejects=1
@@ -100,7 +137,7 @@ Round 27 (accept): loss=3375.6 ---> 3374.7, perturb=0.5946, rejects=0
 Round 28 (reject): loss=3374.7 -/-> 3381.3, perturb=0.5946, rejects=1
 Round 29 (reject): loss=3374.7 -/-> 3386.2, perturb=0.5946, rejects=2
 Round 30 (reject): loss=3374.7 -/-> 3405.0, perturb=0.5946, rejects=3
-Round 31 (reject): loss=3374.7 -/-> 3400.9, perturb=0.5946, rejects=4
+Round 31 (reject): loss=3374.7 -/-> 3420.7, perturb=0.5946, rejects=4
 Round 32 (reject): loss=3374.7 -/-> 3374.9, perturb=0.5946, rejects=5
 Round 33: perturb=0.5946 ---> 0.5000 after 5 rejects
 Round 33 (reject): loss=3374.7 -/-> 3378.5, perturb=0.5000, rejects=1
@@ -146,7 +183,7 @@ Round 68 (reject): loss=3372.4 -/-> 3374.0, perturb=0.2500, rejects=5
 Round 69: perturb=0.2500 ---> 0.2102 after 5 rejects
 Round 69 (reject): loss=3372.4 -/-> 3376.9, perturb=0.2102, rejects=1
 Round 70 (reject): loss=3372.4 -/-> 3372.6, perturb=0.2102, rejects=2
-Round 71 (reject): loss=3372.4 -/-> 3373.5, perturb=0.2102, rejects=3
+Round 71 (reject): loss=3372.4 -/-> 3377.3, perturb=0.2102, rejects=3
 Round 72 (reject): loss=3372.4 -/-> 3379.7, perturb=0.2102, rejects=4
 Round 73 (reject): loss=3372.4 -/-> 3375.8, perturb=0.2102, rejects=5
 Round 74: perturb=0.2102 ---> 0.1768 after 5 rejects
@@ -306,87 +343,97 @@ Round 205 (reject): loss=3372.3 -/-> 3372.3, perturb=0.0046, rejects=5
 Round 206: perturb=0.0046 ---> 0.0039 after 5 rejects
 Round 206 (reject): loss=3372.3 -/-> 3372.3, perturb=0.0039, rejects=1
 Round 207 (reject): loss=3372.3 -/-> 3372.3, perturb=0.0039, rejects=2
-Round 208 (accept): loss=3372.3 ---> 3372.3, perturb=0.0039, rejects=0
-Round 209 (reject): loss=3372.3 -/-> 3372.3, perturb=0.0039, rejects=1
-Round 210 (reject): loss=3372.3 -/-> 3372.3, perturb=0.0039, rejects=2
-Round 211 (reject): loss=3372.3 -/-> 3372.3, perturb=0.0039, rejects=3
-Round 212 (accept): loss=3372.3 ---> 3372.2, perturb=0.0039, rejects=0
-Round 213 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=1
-Round 214 (accept): loss=3372.2 ---> 3372.2, perturb=0.0039, rejects=0
-Round 215 (accept): loss=3372.2 ---> 3372.2, perturb=0.0039, rejects=0
-Round 216 (reject): loss=3372.2 -/-> 3372.3, perturb=0.0039, rejects=1
-Round 217 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=2
-Round 218 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=3
-Round 219 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=4
-Round 220 (reject): loss=3372.2 -/-> 3372.3, perturb=0.0039, rejects=5
-Round 221: perturb=0.0039 ---> 0.0033 after 5 rejects
-Round 221 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=1
-Round 222 (reject): loss=3372.2 -/-> 3372.3, perturb=0.0033, rejects=2
-Round 223 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=3
-Round 224 (accept): loss=3372.2 ---> 3372.2, perturb=0.0033, rejects=0
-Round 225 (accept): loss=3372.2 ---> 3372.2, perturb=0.0033, rejects=0
-Round 226 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=1
-Round 227 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=2
-Round 228 (reject): loss=3372.2 -/-> 3372.3, perturb=0.0033, rejects=3
-Round 229 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=4
-Round 230 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=5
-Round 231: perturb=0.0033 ---> 0.0028 after 5 rejects
-Round 231 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=1
-Round 232 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=2
-Round 233 (reject): loss=3372.2 -/-> 3372.3, perturb=0.0028, rejects=3
-Round 234 (accept): loss=3372.2 ---> 3372.2, perturb=0.0028, rejects=0
-Round 235 (accept): loss=3372.2 ---> 3372.2, perturb=0.0028, rejects=0
-Round 236 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=1
-Round 237 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=2
-Round 238 (accept): loss=3372.2 ---> 3372.2, perturb=0.0028, rejects=0
-Round 239 (accept): loss=3372.2 ---> 3372.2, perturb=0.0028, rejects=0
-Round 240 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=1
-Round 241 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=2
-Round 242 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=3
-Round 243 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=4
-Round 244 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=5
-Round 245: perturb=0.0028 ---> 0.0023 after 5 rejects
-Round 245 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=1
-Round 246 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=2
-Round 247 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=3
-Round 248 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=4
-Round 249 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=5
-Round 250: perturb=0.0023 ---> 0.0020 after 5 rejects
-Round 250 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=1
-Round 251 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=2
-Round 252 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=3
-Round 253 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=4
-Round 254 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=5
-Round 255: perturb=0.0020 ---> 0.0016 after 5 rejects
-Round 255 (accept): loss=3372.2 ---> 3372.2, perturb=0.0016, rejects=0
-Round 256 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=1
-Round 257 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=2
-Round 258 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=3
-Round 259 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=4
-Round 260 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=5
-Round 261: perturb=0.0016 ---> 0.0014 after 5 rejects
-Round 261 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=1
-Round 262 (accept): loss=3372.2 ---> 3372.2, perturb=0.0014, rejects=0
-Round 263 (accept): loss=3372.2 ---> 3372.2, perturb=0.0014, rejects=0
-Round 264 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=1
-Round 265 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=2
-Round 266 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=3
-Round 267 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=4
-Round 268 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=5
-Round 269: perturb=0.0014 ---> 0.0012 after 5 rejects
-Round 269 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=1
-Round 270 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=2
-Round 271 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=3
-Round 272 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=4
-Round 273 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=5
-Round 274: perturb=0.0012 ---> 0.0010 after 5 rejects
+Round 208 (accept): loss=3372.3 ---> 3372.2, perturb=0.0039, rejects=0
+Round 209 (accept): loss=3372.2 ---> 3372.2, perturb=0.0039, rejects=0
+Round 210 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=1
+Round 211 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=2
+Round 212 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=3
+Round 213 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=4
+Round 214 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0039, rejects=5
+Round 215: perturb=0.0039 ---> 0.0033 after 5 rejects
+Round 215 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=1
+Round 216 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=2
+Round 217 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=3
+Round 218 (accept): loss=3372.2 ---> 3372.2, perturb=0.0033, rejects=0
+Round 219 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=1
+Round 220 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=2
+Round 221 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=3
+Round 222 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=4
+Round 223 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0033, rejects=5
+Round 224: perturb=0.0033 ---> 0.0028 after 5 rejects
+Round 224 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=1
+Round 225 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=2
+Round 226 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=3
+Round 227 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=4
+Round 228 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0028, rejects=5
+Round 229: perturb=0.0028 ---> 0.0023 after 5 rejects
+Round 229 (accept): loss=3372.2 ---> 3372.2, perturb=0.0023, rejects=0
+Round 230 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=1
+Round 231 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=2
+Round 232 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=3
+Round 233 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=4
+Round 234 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0023, rejects=5
+Round 235: perturb=0.0023 ---> 0.0020 after 5 rejects
+Round 235 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=1
+Round 236 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=2
+Round 237 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=3
+Round 238 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=4
+Round 239 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0020, rejects=5
+Round 240: perturb=0.0020 ---> 0.0016 after 5 rejects
+Round 240 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=1
+Round 241 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=2
+Round 242 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=3
+Round 243 (accept): loss=3372.2 ---> 3372.2, perturb=0.0016, rejects=0
+Round 244 (accept): loss=3372.2 ---> 3372.2, perturb=0.0016, rejects=0
+Round 245 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=1
+Round 246 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=2
+Round 247 (accept): loss=3372.2 ---> 3372.2, perturb=0.0016, rejects=0
+Round 248 (accept): loss=3372.2 ---> 3372.2, perturb=0.0016, rejects=0
+Round 249 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=1
+Round 250 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=2
+Round 251 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=3
+Round 252 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=4
+Round 253 (accept): loss=3372.2 ---> 3372.2, perturb=0.0016, rejects=0
+Round 254 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=1
+Round 255 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=2
+Round 256 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=3
+Round 257 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=4
+Round 258 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0016, rejects=5
+Round 259: perturb=0.0016 ---> 0.0014 after 5 rejects
+Round 259 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=1
+Round 260 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=2
+Round 261 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=3
+Round 262 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=4
+Round 263 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0014, rejects=5
+Round 264: perturb=0.0014 ---> 0.0012 after 5 rejects
+Round 264 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=1
+Round 265 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=2
+Round 266 (accept): loss=3372.2 ---> 3372.2, perturb=0.0012, rejects=0
+Round 267 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=1
+Round 268 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=2
+Round 269 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=3
+Round 270 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=4
+Round 271 (reject): loss=3372.2 -/-> 3372.2, perturb=0.0012, rejects=5
+Round 272: perturb=0.0012 ---> 0.0010 after 5 rejects
 Finalizing v0, g() and h() until the object cannot be further improved
 *** COMPUTING POSTERIOR DISTRIBUTIONS
+Replication time C: 2348 [s], baseline velocity v0 (log-mean of v(t) over [0, C]): 1017.4 [bp/s]
 *** SAVING RESULTS
-Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-qx8yor3e/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.gz
-Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-qx8yor3e/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vx.gz
-Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-qx8yor3e/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.gz
+Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.gz
+Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vx.gz
+Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.gz
 /home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp/velogp/model.py:37: UserWarning: torch.searchsorted(): input value tensor is non-contiguous, this will lower the performance due to extra data copy when converting non-contiguous tensor to contiguous, please use contiguous input value tensor if possible. This message will only appear once per program. (Triggered internally at /home/conda/feedstock_root/build_artifacts/libtorch_1786372131199/work/aten/src/ATen/native/BucketizationUtils.h:32.)
   return (torch.searchsorted(g, v, right=True) - 1).reshape(x.shape)
-Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-qx8yor3e/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.pdf
-Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-qx8yor3e/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.pdf
+Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.pdf
+Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.abd.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vt.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_dnaA1112_wt_1-1qe2y3ui/velogp_abundance_file/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vx.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_dnaA1112_wt_1.velogp.m1-0.2.vx.gz ...
+    step done.

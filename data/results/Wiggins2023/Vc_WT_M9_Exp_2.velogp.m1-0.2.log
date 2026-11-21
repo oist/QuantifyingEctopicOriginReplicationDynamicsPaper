@@ -11,6 +11,43 @@
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.pdf
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.velogp.m1-0.2.vx.gz
     log: /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.velogp.m1-0.2.log
+    step script:
+    | #!/bin/bash
+    | shopt -s nocasematch
+    | if [[ "True" == "true" || "True" -gt 0 ]]; then
+    |   VELOGP_ERRORMODEL="--error-model"
+    | else
+    |   VELOGP_ERRORMODEL=""
+    | fi
+    | PYTHONPATH="/home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp" python -m velogp \
+    |   --cores "4" \
+    |   --genome "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCF_900205735.1.fna" \
+    |   --gff "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCF_900205735.1.gff" \
+    |   --bed "/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/origins.vibrio.bed" \
+    |   --columns "seq,midpoint,coverage_ratio,coverage_ratio_stderr,ratio_mappable" \
+    |   --vx-feature-types "rRNA" \
+    |   --vx-feature-names "" \
+    |   --vt-covariance "m1" \
+    |   --vt-timescale "0.2" \
+    |   --vt-magnitude "0.25" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vx.gz" \
+    |   --out-model "" \
+    |   --out-objects "" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.pdf" \
+    |   --origins "oriC,ori2" \
+    |   --growthrate "$(awk -F'\t' '$1 == "Vc_WT_M9_Exp_2" { print $2 }' '/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/Wiggins2023/growthrates.tab')" \
+    |   --seed "42" \
+    |   --perturbation-rejects "5" \
+    |   --perturbation-reduction "0.8408964" \
+    |   --perturbation-min "0.001" \
+    |   ${VELOGP_ERRORMODEL} \
+    |    \
+    |   "/bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.abd.w1000bp.gz"
+    executor: srun -p compute --job-name='Vc_WT_M9_Exp_2.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/tmpftvkzubs
+    running step ...
 *** SETTINGS
 Random seed: 42
 Number of cores: 4
@@ -62,7 +99,7 @@ Data:
     fitted on 3771 pairs of adjacent windows
     overdispersion d: 5.603e-05 (relative std. error sqrt(d) = 0.007485)
     mean pair variance / q^2: 1.574, / (q^2 + d * abundance^2): 1.001
-  mean weight: 7685.740
+  mean weight: 7686
 *** FITTING MODEL
 Stochastic optimization of v0, delays, h(t) and g(x)
 Round 1 (accept): loss=884541.4 ---> 3037.3, perturb=1.0000, rejects=0
@@ -89,7 +126,7 @@ Round 20: perturb=0.8409 ---> 0.7071 after 5 rejects
 Round 20 (accept): loss=2822.2 ---> 2815.1, perturb=0.7071, rejects=0
 Round 21 (accept): loss=2815.1 ---> 2730.2, perturb=0.7071, rejects=0
 Round 22 (reject): loss=2730.2 -/-> 2780.7, perturb=0.7071, rejects=1
-Round 23 (reject): loss=2730.2 -/-> 2972.9, perturb=0.7071, rejects=2
+Round 23 (reject): loss=2730.2 -/-> 3025.8, perturb=0.7071, rejects=2
 Round 24 (reject): loss=2730.2 -/-> 2847.8, perturb=0.7071, rejects=3
 Round 25 (reject): loss=2730.2 -/-> 2736.8, perturb=0.7071, rejects=4
 Round 26 (reject): loss=2730.2 -/-> 2773.6, perturb=0.7071, rejects=5
@@ -108,7 +145,7 @@ Round 37 (reject): loss=2672.3 -/-> 2721.5, perturb=0.5946, rejects=3
 Round 38 (reject): loss=2672.3 -/-> 2750.6, perturb=0.5946, rejects=4
 Round 39 (reject): loss=2672.3 -/-> 2772.9, perturb=0.5946, rejects=5
 Round 40: perturb=0.5946 ---> 0.5000 after 5 rejects
-Round 40 (reject): loss=2672.3 -/-> 2712.5, perturb=0.5000, rejects=1
+Round 40 (reject): loss=2672.3 -/-> 2719.4, perturb=0.5000, rejects=1
 Round 41 (reject): loss=2672.3 -/-> 2675.5, perturb=0.5000, rejects=2
 Round 42 (reject): loss=2672.3 -/-> 2707.0, perturb=0.5000, rejects=3
 Round 43 (reject): loss=2672.3 -/-> 2722.0, perturb=0.5000, rejects=4
@@ -287,7 +324,7 @@ Round 199 (reject): loss=2532.8 -/-> 2533.3, perturb=0.0312, rejects=4
 Round 200 (accept): loss=2532.8 ---> 2532.6, perturb=0.0312, rejects=0
 Round 201 (reject): loss=2532.6 -/-> 2534.3, perturb=0.0312, rejects=1
 Round 202 (reject): loss=2532.6 -/-> 2532.9, perturb=0.0312, rejects=2
-Round 203 (reject): loss=2532.6 -/-> 2532.8, perturb=0.0312, rejects=3
+Round 203 (reject): loss=2532.6 -/-> 2532.7, perturb=0.0312, rejects=3
 Round 204 (reject): loss=2532.6 -/-> 2532.7, perturb=0.0312, rejects=4
 Round 205 (reject): loss=2532.6 -/-> 2532.6, perturb=0.0312, rejects=5
 Round 206: perturb=0.0312 ---> 0.0263 after 5 rejects
@@ -795,11 +832,23 @@ Round 688 (reject): loss=2515.7 -/-> 2515.7, perturb=0.0012, rejects=5
 Round 689: perturb=0.0012 ---> 0.0010 after 5 rejects
 Finalizing v0, g() and h() until the object cannot be further improved
 *** COMPUTING POSTERIOR DISTRIBUTIONS
+Replication time C: 1181 [s], baseline velocity v0 (log-mean of v(t) over [0, C]): 1396.7 [bp/s]
 *** SAVING RESULTS
-Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-8pmwg541/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.gz
-Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-8pmwg541/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vx.gz
-Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-8pmwg541/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.gz
+Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.gz
+Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vx.gz
+Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.gz
 /home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp/velogp/model.py:37: UserWarning: torch.searchsorted(): input value tensor is non-contiguous, this will lower the performance due to extra data copy when converting non-contiguous tensor to contiguous, please use contiguous input value tensor if possible. This message will only appear once per program. (Triggered internally at /home/conda/feedstock_root/build_artifacts/libtorch_1786372131199/work/aten/src/ATen/native/BucketizationUtils.h:32.)
   return (torch.searchsorted(g, v, right=True) - 1).reshape(x.shape)
-Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-8pmwg541/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.pdf
-Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-8pmwg541/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.pdf
+Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.pdf
+Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.velogp.m1-0.2.abd.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.velogp.m1-0.2.vt.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Vc_WT_M9_Exp_2-hlwwvw6l/velogp_abundance_file/Vc_WT_M9_Exp_2.velogp.m1-0.2.vx.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Wiggins2023/Vc_WT_M9_Exp_2.velogp.m1-0.2.vx.gz ...
+    step done.

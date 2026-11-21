@@ -11,6 +11,43 @@
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.pdf
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vx.gz
     log: /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.log
+    step script:
+    | #!/bin/bash
+    | shopt -s nocasematch
+    | if [[ "True" == "true" || "True" -gt 0 ]]; then
+    |   VELOGP_ERRORMODEL="--error-model"
+    | else
+    |   VELOGP_ERRORMODEL=""
+    | fi
+    | PYTHONPATH="/home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp" python -m velogp \
+    |   --cores "4" \
+    |   --genome "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.fna" \
+    |   --gff "/bucket/PigolottiU/florian-pflug/EctopicOrigin/refseq/GCA_000005845.2.gff" \
+    |   --bed "/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/origins.bed" \
+    |   --columns "seq,midpoint,sample_coverage_avg,sample_coverage_avg_stderr,sample_mappable" \
+    |   --vx-feature-types "rRNA" \
+    |   --vx-feature-names "terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ" \
+    |   --vt-covariance "m1" \
+    |   --vt-timescale "0.2" \
+    |   --vt-magnitude "0.25" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vx.gz" \
+    |   --out-model "" \
+    |   --out-objects "" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.pdf" \
+    |   --origins "oriC" \
+    |   --growthrate "$(awk -F'\t' '$1 == "Glycerol_oriC_wt_wt_2" { print $2 }' '/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/Skovgaard2025/growthrates.tab')" \
+    |   --seed "42" \
+    |   --perturbation-rejects "5" \
+    |   --perturbation-reduction "0.8408964" \
+    |   --perturbation-min "0.001" \
+    |   ${VELOGP_ERRORMODEL} \
+    |    \
+    |   "/bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.abd.w1000bp.gz"
+    executor: srun -p compute --job-name='Glycerol_oriC_wt_wt_2.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/tmpj66gefik
+    running step ...
 *** SETTINGS
 Random seed: 42
 Number of cores: 4
@@ -64,7 +101,7 @@ Data:
     fitted on 4353 pairs of adjacent windows
     overdispersion d: 0.002884 (relative std. error sqrt(d) = 0.0537)
     mean pair variance / q^2: 10.375, / (q^2 + d * abundance^2): 1.002
-  mean weight: 0.001
+  mean weight: 0.0005604
 *** FITTING MODEL
 Stochastic optimization of v0, delays, h(t) and g(x)
 Round 1 (accept): loss=15959.4 ---> 3387.2, perturb=1.0000, rejects=0
@@ -75,7 +112,7 @@ Round 5 (reject): loss=3269.5 -/-> 3434.8, perturb=1.0000, rejects=3
 Round 6 (reject): loss=3269.5 -/-> 3339.6, perturb=1.0000, rejects=4
 Round 7 (accept): loss=3269.5 ---> 3220.3, perturb=1.0000, rejects=0
 Round 8 (reject): loss=3220.3 -/-> 3284.6, perturb=1.0000, rejects=1
-Round 9 (reject): loss=3220.3 -/-> 3311.3, perturb=1.0000, rejects=2
+Round 9 (reject): loss=3220.3 -/-> 3311.8, perturb=1.0000, rejects=2
 Round 10 (reject): loss=3220.3 -/-> 3344.2, perturb=1.0000, rejects=3
 Round 11 (reject): loss=3220.3 -/-> 3422.1, perturb=1.0000, rejects=4
 Round 12 (reject): loss=3220.3 -/-> 3345.5, perturb=1.0000, rejects=5
@@ -83,7 +120,7 @@ Round 13: perturb=1.0000 ---> 0.8409 after 5 rejects
 Round 13 (reject): loss=3220.3 -/-> 3269.3, perturb=0.8409, rejects=1
 Round 14 (reject): loss=3220.3 -/-> 3232.2, perturb=0.8409, rejects=2
 Round 15 (reject): loss=3220.3 -/-> 3254.3, perturb=0.8409, rejects=3
-Round 16 (reject): loss=3220.3 -/-> 3269.8, perturb=0.8409, rejects=4
+Round 16 (reject): loss=3220.3 -/-> 3244.2, perturb=0.8409, rejects=4
 Round 17 (reject): loss=3220.3 -/-> 3237.3, perturb=0.8409, rejects=5
 Round 18: perturb=0.8409 ---> 0.7071 after 5 rejects
 Round 18 (reject): loss=3220.3 -/-> 3316.5, perturb=0.7071, rejects=1
@@ -117,7 +154,7 @@ Round 42 (accept): loss=3219.2 ---> 3213.6, perturb=0.4204, rejects=0
 Round 43 (reject): loss=3213.6 -/-> 3221.2, perturb=0.4204, rejects=1
 Round 44 (reject): loss=3213.6 -/-> 3221.9, perturb=0.4204, rejects=2
 Round 45 (reject): loss=3213.6 -/-> 3237.3, perturb=0.4204, rejects=3
-Round 46 (reject): loss=3213.6 -/-> 3214.6, perturb=0.4204, rejects=4
+Round 46 (reject): loss=3213.6 -/-> 3215.2, perturb=0.4204, rejects=4
 Round 47 (reject): loss=3213.6 -/-> 3227.8, perturb=0.4204, rejects=5
 Round 48: perturb=0.4204 ---> 0.3536 after 5 rejects
 Round 48 (reject): loss=3213.6 -/-> 3234.2, perturb=0.3536, rejects=1
@@ -144,7 +181,7 @@ Round 65 (reject): loss=3213.6 -/-> 3217.8, perturb=0.2102, rejects=3
 Round 66 (reject): loss=3213.6 -/-> 3223.7, perturb=0.2102, rejects=4
 Round 67 (reject): loss=3213.6 -/-> 3219.5, perturb=0.2102, rejects=5
 Round 68: perturb=0.2102 ---> 0.1768 after 5 rejects
-Round 68 (reject): loss=3213.6 -/-> 3217.6, perturb=0.1768, rejects=1
+Round 68 (reject): loss=3213.6 -/-> 3217.7, perturb=0.1768, rejects=1
 Round 69 (reject): loss=3213.6 -/-> 3214.9, perturb=0.1768, rejects=2
 Round 70 (reject): loss=3213.6 -/-> 3214.1, perturb=0.1768, rejects=3
 Round 71 (reject): loss=3213.6 -/-> 3219.3, perturb=0.1768, rejects=4
@@ -198,7 +235,7 @@ Round 111 (accept): loss=3213.3 ---> 3212.8, perturb=0.0526, rejects=0
 Round 112 (reject): loss=3212.8 -/-> 3213.6, perturb=0.0526, rejects=1
 Round 113 (reject): loss=3212.8 -/-> 3213.6, perturb=0.0526, rejects=2
 Round 114 (reject): loss=3212.8 -/-> 3213.7, perturb=0.0526, rejects=3
-Round 115 (reject): loss=3212.8 -/-> 3213.5, perturb=0.0526, rejects=4
+Round 115 (reject): loss=3212.8 -/-> 3213.6, perturb=0.0526, rejects=4
 Round 116 (reject): loss=3212.8 -/-> 3213.6, perturb=0.0526, rejects=5
 Round 117: perturb=0.0526 ---> 0.0442 after 5 rejects
 Round 117 (reject): loss=3212.8 -/-> 3213.4, perturb=0.0442, rejects=1
@@ -414,11 +451,23 @@ Round 305 (reject): loss=3212.5 -/-> 3212.5, perturb=0.0012, rejects=5
 Round 306: perturb=0.0012 ---> 0.0010 after 5 rejects
 Finalizing v0, g() and h() until the object cannot be further improved
 *** COMPUTING POSTERIOR DISTRIBUTIONS
+Replication time C: 3724 [s], baseline velocity v0 (log-mean of v(t) over [0, C]): 656.3 [bp/s]
 *** SAVING RESULTS
-Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-_g_1pbsj/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.gz
-Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-_g_1pbsj/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vx.gz
-Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-_g_1pbsj/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.gz
+Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.gz
+Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vx.gz
+Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.gz
 /home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp/velogp/model.py:37: UserWarning: torch.searchsorted(): input value tensor is non-contiguous, this will lower the performance due to extra data copy when converting non-contiguous tensor to contiguous, please use contiguous input value tensor if possible. This message will only appear once per program. (Triggered internally at /home/conda/feedstock_root/build_artifacts/libtorch_1786372131199/work/aten/src/ATen/native/BucketizationUtils.h:32.)
   return (torch.searchsorted(g, v, right=True) - 1).reshape(x.shape)
-Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-_g_1pbsj/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.pdf
-Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-_g_1pbsj/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.pdf
+Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.pdf
+Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.abd.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.pdf
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vt.pdf ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/Glycerol_oriC_wt_wt_2-rb39u6mt/velogp_abundance_file/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vx.gz
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/Skovgaard2025/Glycerol_oriC_wt_wt_2.velogp.m1-0.2.vx.gz ...
+    step done.
