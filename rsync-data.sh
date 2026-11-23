@@ -27,6 +27,12 @@ rsync \
 	--include="*.velogp*.vx.gz" \
 	--include="*.velogp*.pkl" \
 	--include="*.velogp*.log" \
+	--include="*.velomix*.abd.gz" \
+	--include="*.velomix*.vt.gz" \
+	--include="*.velomix*.vx.gz" \
+	--include="*.velomix*.p.gz" \
+	--include="*.velomix*.pkl" \
+	--include="*.velomix*.log" \
 	--include="*.genecounts.*" \
 	--exclude="*" \
 	"$host:/bucket/PigolottiU/florian-pflug/EctopicOrigin/" \

@@ -1,0 +1,399 @@
+---
+title: "VeloMix results"
+output: html_notebook
+---
+
+# Setup
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+library(tidyverse)
+library(ggpubr)
+library(ggh4x)
+library(patchwork)
+library(gtools)
+library(kableExtra)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_rect(fill="grey95"),
+    strip.text = element_text(size=8),
+    legend.position = "right",
+    legend.justification = "center",
+    legend.spacing = unit(0, "pt"),
+    legend.box.spacing = unit(2, "pt"),
+    legend.box.margin = margin(t=0, r=0, b=0, l=4, unit="pt"),
+    legend.margin = margin(0, 0, 0, 0, unit="pt"),
+    legend.key.height = unit(8, "pt"))
+)
+
+options(scipen=0)
+```
+
+# Annotations
+
+```{r include=FALSE}
+ANNOTATIONS <- read_tsv("../data/meta/origins.bed", show_col_types=FALSE,
+                        col_names = c("chr", "begin", "end", "label", "score", "strand"))
+```
+
+```{r echo=FALSE}
+ANNOTATIONS |>
+  knitr::kable()
+```
+
+# Samples
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+RESULTS.DIR <- "../data/results"
+META.DIR <- "../data/meta"
+
+# Mapping of strains to their origins of replication
+STRAIN.ORIGINS <- c(
+  `MG1655`="oriC",
+  `RCe504`="oriC,oriZ", `RCe567`="oriC,oriZ",
+  `JD1181`="oriC,oriX", `JD1203`="oriC,oriX")
+
+STRAIN.GENOTYPE <- c(
+  `MG1655`="WT",
+  `RCe504`="+oriZ", `RCe567`="+oriZ -tus",
+  `JD1181`="+oriX", `JD1203`="+oriX -tus")
+
+# Ectopic origin of each strain (NA for the wildtype)
+STRAIN.ECTOPIC <- c(
+  `MG1655`=NA,
+  `RCe504`="oriZ", `RCe567`="oriZ",
+  `JD1181`="oriX", `JD1203`="oriX")
+
+STRAIN.COLORS <- c(
+  `MG1655`="#2E4057",
+  `RCe504`="#66A182", `RCe567`="#EDAE49",
+  `JD1181`="#D1495B", `JD1203`="#A882DD"
+)
+
+TEMPERATURE.COLORS <- c(
+  `17°C`="cornflowerblue",
+  `37°C`="indianred1"
+)
+
+GENOTYPE.COLORS <- STRAIN.COLORS
+names(GENOTYPE.COLORS) <- STRAIN.GENOTYPE[names(GENOTYPE.COLORS)]
+
+# List of strain, temperature and replicate combinations we have data for
+SAMPLES <- bind_rows(
+    expand.grid(
+      dataset="M9_2025",
+      medium=c("M9", "M9 CH", "M9 -P CH"),
+      strain=c("MG1655", "RCe504", "RCe567"),
+      temperature=c(37),
+      rep=c(1,2),
+      velogp=c("m1-0.1", "m1-0.2")),
+    expand.grid(
+      dataset="LB_2023",
+      medium="LB",
+      strain=c("MG1655", "RCe504", "RCe567", "JD1181", "JD1203"),
+      temperature=c(17, 37),
+      rep=c(1,2,3),
+      velogp=c("m1-0.1", "m1-0.2", "m1-0.3", "m1-0.4", "se-0.1")),
+    expand.grid(
+      dataset="DB_2022",
+      medium="LB",
+      strain="MG1655",
+      temperature=c(17, 22, 27, 32, 37),
+      rep=c(1,2,3),
+      velogp=c("m1-0.1", "m1-0.2", "m1-0.3", "m1-0.4", "se-0.1")),
+  )|>
+  mutate(
+    sample_idx=1:n(),
+    origin=as.factor(STRAIN.ORIGINS[as.character(strain)]),
+    ectopic=STRAIN.ECTOPIC[as.character(strain)],
+    genotype=relevel(as.factor(STRAIN.GENOTYPE[as.character(strain)]), ref="WT")) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
+    pattern <- if (group$dataset[1] == "DB_2022")
+      paste0(group$temperature, "-", group$rep, "_S[0-9]+")
+    else if (group$dataset[1] == "LB_2023")
+      paste0("T", group$temperature, "_DNA_", group$strain, "_R", group$rep, "_Exp_[^.]*")
+    else if (group$dataset[1] == "M9_2025")
+      paste0("[^.]*_",
+             recode_values(group$medium, "M9" ~ "M9T_BE", "M9 CH" ~ "M9M_CE", "M9 -P CH" ~ "M9P_CE"), "_",
+             toupper(group$strain), "_R", group$rep, "_[^.]*")
+    else error("Unknown dataset ", group$dataset[1])
+    files <- list.files(path=dataset.dir, pattern=paste0(pattern, ".*"),
+                        include.dirs=FALSE, full.names=FALSE)
+    sample <- if (length(files) > 0) {
+      m <- regexpr(pattern, files)
+      s <- unique(substr(files, m, attr(m, "match.length")))
+      print(s)
+      if (length(s) == 1) s[1] else NA
+    } else NA
+    existing <- function(f) if (file.exists(f)) f else NA
+    velogp.prefix <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1])
+    velomix.prefix <- paste0(dataset.dir, "/", sample, ".velomix")
+    group |> mutate(
+      sample=sample,
+      abd_file=existing(paste0(velogp.prefix, ".abd.gz")),
+      vt_file=existing(paste0(velogp.prefix, ".vt.gz")),
+      vx_file=existing(paste0(velogp.prefix, ".vx.gz")),
+      # VeloMix runs refit the VeloGP fit with suffix VELOGP; they are listed
+      # under every velogp variant but are only loaded for velogp == VELOGP
+      velomix_abd_file=existing(paste0(velomix.prefix, ".abd.gz")),
+      velomix_p_file=existing(paste0(velomix.prefix, ".p.gz")),
+      velomix_vt_file=existing(paste0(velomix.prefix, ".vt.gz")),
+      velomix_vx_file=existing(paste0(velomix.prefix, ".vx.gz"))
+    )
+  }) |>
+  group_by(dataset) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(META.DIR, "/", key$dataset)
+    gr.path <- paste0(dataset.dir, "/growthrates.tab")
+    if (!file.exists(gr.path))
+      return(group)
+    gr.tab <- group |>
+      left_join(read_tsv(gr.path, col_names=c("sample", "growthrate"), show_col_types=FALSE),
+                join_by(sample))
+  }) |>
+  ungroup() |>
+  mutate(doublingtime = log(2) * 3600 / growthrate)
+
+VELOGP <- "m1-0.2"
+```
+
+```{r echo=FALSE}
+SAMPLES |>
+  filter(velogp==VELOGP) |>
+  mutate(velomix=!is.na(velomix_p_file)) |>
+  select(dataset, medium, strain, genotype, temperature, rep, velogp, velomix) |>
+  knitr::kable()
+```
+
+## Load VeloGP data
+
+```{r include=FALSE}
+# Load abundance data
+ABUNDANCE.full <- SAMPLES |>
+  filter(!is.na(abd_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$abd_file, show_col_types = FALSE))
+  }) |>
+  group_by(sample_idx) |>
+  mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs))
+
+ABUNDANCE <- ABUNDANCE.full |>
+  filter(velogp==VELOGP)
+```
+
+```{r include=FALSE}
+VT.full <- SAMPLES |>
+  filter(!is.na(vt_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$vt_file, show_col_types = FALSE))
+  }) |>
+  mutate(
+    # The factor two accounts for the two DNAPs in each fork
+    v.tot=2*rowSums(across(starts_with("v.ori")), na.rm=TRUE),
+    active.siblings=rowSums(across(matches("^ori[CXZ][+-]$"), ~ if_else(!is.na(.x), .x==1, 0))),
+    replicationtime=max(t[active.siblings > 0]),
+    event=case_when(t == 0                            ~ "initiation",
+                    diff(c(0, active.siblings)) == +2 ~ "2nd initiation",
+                    t == replicationtime              ~ "termination",
+                    diff(c(active.siblings, 0)) == -2 ~ "1st merge",
+                    .default = NA),
+  ) |>
+  group_by(sample_idx) |>
+  mutate(i_t=(1:n())[order(t)]) |>
+  ungroup()
+
+VT <- VT.full |>
+  filter(velogp == VELOGP)
+```
+
+```{r include=FALSE}
+VX.full <- SAMPLES |>
+  filter(!is.na(vx_file)) |>
+  group_by(sample_idx) |>
+  left_join(VT.full |> group_by(sample_idx) |> summarise(replicationtime=first(replicationtime)),
+            join_by(sample_idx)) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$vx_file, show_col_types = FALSE))
+  })
+
+VX <- VX.full |>
+  filter(velogp==VELOGP)
+```
+
+## Load VeloMix data
+
+```{r include=FALSE}
+# Load observed and predicted abundances. Besides the mixture prediction y_pred and
+# the unscaled mixture abundance p_pred, the files contain the prediction y.<label>
+# and weight w.<label> of each component
+MIX.ABUNDANCE <- SAMPLES |>
+  filter(velogp==VELOGP, !is.na(velomix_abd_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$velomix_abd_file, show_col_types = FALSE))
+  }) |>
+  group_by(sample_idx) |>
+  mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs))
+```
+
+```{r include=FALSE}
+# Load firing and stalling probabilities. Standard errors are NaN for fixed
+# or clamped probabilities and Inf for uninformative ones
+MIX.P <- SAMPLES |>
+  filter(velogp==VELOGP, !is.na(velomix_p_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$velomix_p_file, show_col_types = FALSE,
+                       col_types=cols(stderr=col_double(), .default=col_guess())))
+  }) |>
+  ungroup()
+```
+
+```{r include=FALSE}
+# Load v(t) and the replisome trajectories of the reference component
+# (all origins fire, no site stalls)
+MIX.VT <- SAMPLES |>
+  filter(velogp==VELOGP, !is.na(velomix_vt_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$velomix_vt_file, show_col_types = FALSE))
+  }) |>
+  ungroup()
+```
+
+```{r include=FALSE}
+# Load the delays at the vx features that are not stall sites
+MIX.VX <- SAMPLES |>
+  filter(velogp==VELOGP, !is.na(velomix_vx_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$velomix_vx_file, show_col_types = FALSE))
+  }) |>
+  ungroup()
+```
+
+```{r echo=FALSE}
+MIX.P |>
+  filter(fixed == 0) |>
+  select(dataset, medium, genotype, temperature, rep, type, name, polarity, probability, stderr) |>
+  arrange(dataset, medium, genotype, temperature, name, rep) |>
+  knitr::kable(digits=3)
+```
+
+# Abundance steps at the ter sites
+
+Observed abundances (points) and the abundances $P(x)$ predicted by VeloGP (solid) and VeloMix (dashed) around the ter
+sites at which the replisomes of the ectopic origin are stopped: terA and terD for +oriX, terC and terB for +oriZ.
+The predictions are the unscaled abundances $P(x)$ of each model; the observed abundances are divided by the VeloMix
+scale $\text{mean}(y_\text{obs}) / \text{mean}(P)$ to put them on the same scale.
+
+```{r echo=FALSE, fig.height=2.5, fig.width=7, warning=FALSE}
+TER.REGIONS <- tribble(
+  ~genotype, ~pos.min, ~pos.max, ~sites,
+  "+oriX",   1.20e6,   1.62e6,   c("terD", "terA"),
+  "+oriZ",   1.50e6,   1.76e6,   c("terC", "terB")
+)
+
+TER.SITES <- TER.REGIONS |>
+  unnest(sites) |>
+  left_join(ANNOTATIONS, join_by(sites == label)) |>
+  transmute(genotype, label=sites, pos=(begin+end)/2)
+
+p.ter.steps <- MIX.ABUNDANCE |>
+  filter(dataset=="LB_2023", genotype %in% c("+oriX", "+oriZ")) |>
+  left_join(ABUNDANCE |> ungroup() |> select(sample_idx, pos, p_pred.velogp=p_pred),
+            join_by(sample_idx, pos)) |>
+  inner_join(TER.REGIONS |> select(-sites), join_by(genotype, between(pos, pos.min, pos.max))) |>
+ggplot() +
+  facet_wrap(vars(genotype), scales="free") +
+  geom_vline(data=TER.SITES, aes(xintercept=pos/1e6), color="grey") +
+  geom_text(data=TER.SITES, aes(x=pos/1e6, y=-Inf, label=label), vjust=-0.2) +
+  geom_point(aes(x=pos/1e6, y=p_obs, color=paste0(temperature, "°C"), shape="data"),
+             size=0.2, alpha=0.5) +
+  geom_line(aes(x=pos/1e6, y=p_pred.velogp, color=paste0(temperature, "°C"), group=sample,
+                linetype="VeloGP fit")) +
+  geom_line(aes(x=pos/1e6, y=p_pred, color=paste0(temperature, "°C"), group=sample,
+                linetype="VeloMix fit")) +
+  labs(x="genomic location (x) [Mbb]", y="P(x)", color="", linetype="", shape="") +
+  scale_shape_manual(breaks=c("data"), values=c(4)) +
+  scale_linetype_manual(breaks=c("VeloGP fit", "VeloMix fit"), values=c("solid", "22")) +
+  scale_color_manual(breaks=names(TEMPERATURE.COLORS), values=TEMPERATURE.COLORS) +
+  guides(shape=guide_legend(override.aes=list(alpha=1.0, size=1.0))) +
+  theme(legend.position = "right",
+        legend.margin = margin(0,0,0,0),legend.spacing.y=unit(0, "pt"),
+        legend.box.margin = margin(5, 0, 0, 0, unit="pt"),
+        legend.box = "vertical",
+        legend.title = element_blank(),
+        legend.spacing = unit(0, "pt"),
+        legend.key.spacing.y = unit(0, "pt"),
+        legend.key.height = unit(10, "pt"))
+ggsave("../plots/velomix-ter-steps.pdf", p.ter.steps, width=7, height=2.5)
+p.ter.steps
+```
+
+# Blocking and origin failure probabilities
+
+Mean ± standard deviation over replicates of the VeloMix stalling probabilities $p_\text{stall}$ of the stall sites
+(terA and terD for +oriX, terC and terB for +oriZ) and of the failure probability $1 - p_\text{fire}$ of the ectopic
+origin, in percent. "--" marks sites that are not stall sites in the VeloMix model of the strain. "n.d." marks
+probabilities that are uninformative (infinite standard error) in at least one replicate, i.e. sites that are
+almost never reached by a replisome of the blocked direction.
+
+```{r echo=FALSE}
+format_mix_cell <- function(p, p.sd, nd)
+  case_when(is.na(p) ~ "--",
+            nd ~ "n.d.",
+            .default=sprintf("%.0f $\\pm$ %.1f", p*100, p.sd*100))
+
+tab.velomix <- MIX.P |>
+  filter((dataset=="LB_2023") | ((dataset=="M9_2025") & (medium=="M9")),
+         genotype %in% c("+oriX", "+oriZ"),
+         (type=="stall") | (name==ectopic)) |>
+  mutate(row=if_else(type=="stall", name, "ori failure"),
+         p=if_else(type=="stall", probability, 1 - probability)) |>
+  group_by(row, medium, temperature, genotype) |>
+  summarise(p.mean=mean(p), p.sd=sd(p), nd=any(is.infinite(stderr)), .groups="drop") |>
+  mutate(row=factor(row, levels=c("terB", "terC", "terA", "terD", "ori failure"))) |>
+  complete(row, nesting(medium, temperature, genotype)) |>
+  mutate(cell=format_mix_cell(p.mean, p.sd, nd)) |>
+  pivot_wider(id_cols="row", names_from=c("medium", "temperature", "genotype"),
+              values_from="cell", names_sep=".") |>
+  arrange(row) |>
+  transmute(
+    site=row,
+    `+oriZ M9 37`=`M9.37.+oriZ`,
+    `+oriX LB 17`=`LB.17.+oriX`,
+    `+oriZ LB 17`=`LB.17.+oriZ`,
+    `+oriX LB 37`=`LB.37.+oriX`,
+    `+oriZ LB 37`=`LB.37.+oriZ`)
+
+tab.velomix |>
+  knitr::kable(col.names=c("site", "+oriZ", rep(c("+oriX", "+oriZ"), 2)),
+               format="latex", escape=FALSE, booktabs=TRUE, linesep="") |>
+  kableExtra::add_header_above(c(" " = 1, "M9 37$^\\circ$C" = 1,  "LB 17$^\\circ$C" = 2,
+                                  "LB 37$^\\circ$C"=2), escape=FALSE)  |>
+  cat(file="../tables/velomix.tex")
+
+tab.velomix |>
+  kableExtra::kbl(col.names=c("site", "+oriZ", rep(c("+oriX", "+oriZ"), 2))) |>
+  kableExtra::add_header_above(c(" " = 1, "M9 37$^\\circ$C" = 1,  "LB 17$^\\circ$C" = 2,
+                                  "LB 37$^\\circ$C"=2))
+```
