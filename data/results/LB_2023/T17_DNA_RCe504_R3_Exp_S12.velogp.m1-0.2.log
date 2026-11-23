@@ -10,6 +10,7 @@
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.gz
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.pdf
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vx.gz
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.pkl
     log: /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.log
     step script:
     | #!/bin/bash
@@ -30,13 +31,12 @@
     |   --vt-covariance "m1" \
     |   --vt-timescale "0.2" \
     |   --vt-magnitude "0.25" \
-    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.gz" \
-    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.gz" \
-    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vx.gz" \
-    |   --out-model "" \
-    |   --out-objects "" \
-    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.pdf" \
-    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.pdf" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vx.gz" \
+    |   --out-objects "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.pkl" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.pdf" \
     |   --origins "oriC,oriZ" \
     |   --growthrate "$(awk -F'\t' '$1 == "T17_DNA_RCe504_R3_Exp_S12" { print $2 }' '/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/LB_2023/growthrates.tab')" \
     |   --seed "42" \
@@ -46,7 +46,7 @@
     |   ${VELOGP_ERRORMODEL} \
     |    \
     |   "/bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.abd.w1000bp.gz"
-    executor: srun -p compute --job-name='T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/tmpekdc0n49
+    executor: srun -p compute --job-name='T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/tmpljq3war0
     running step ...
 *** SETTINGS
 Random seed: 42
@@ -553,21 +553,24 @@ Finalizing v0, g() and h() until the object cannot be further improved
 *** COMPUTING POSTERIOR DISTRIBUTIONS
 Replication time C: 14057 [s], baseline velocity v0 (log-mean of v(t) over [0, C]): 159.3 [bp/s]
 *** SAVING RESULTS
-Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.gz
-Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vx.gz
-Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.gz
+Saving fitting algorithm, loss function, fitted model and posterior covariances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.pkl
+Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.gz
+Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vx.gz
+Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.gz
 /home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp/velogp/model.py:37: UserWarning: torch.searchsorted(): input value tensor is non-contiguous, this will lower the performance due to extra data copy when converting non-contiguous tensor to contiguous, please use contiguous input value tensor if possible. This message will only appear once per program. (Triggered internally at /home/conda/feedstock_root/build_artifacts/libtorch_1786372131199/work/aten/src/ATen/native/BucketizationUtils.h:32.)
   return (torch.searchsorted(g, v, right=True) - 1).reshape(x.shape)
-Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.pdf
-Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.pdf
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.gz
+Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.pdf
+Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.gz
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.gz ...
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.pdf
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.abd.pdf ...
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.gz
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.gz
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.gz ...
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.pdf
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vt.pdf ...
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-nsss7suj/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vx.gz
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vx.gz
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.vx.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/T17_DNA_RCe504_R3_Exp_S12-oxasgjuw/velogp_abundance_file/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.pkl
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/LB_2023/T17_DNA_RCe504_R3_Exp_S12.velogp.m1-0.2.pkl ...
     step done.

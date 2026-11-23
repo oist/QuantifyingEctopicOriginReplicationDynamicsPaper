@@ -25,6 +25,7 @@ rsync \
 	--include="*.velogp*.abd.gz" \
 	--include="*.velogp*.vt.gz" \
 	--include="*.velogp*.vx.gz" \
+	--include="*.velogp*.pkl" \
 	--include="*.velogp*.log" \
 	--include="*.genecounts.*" \
 	--exclude="*" \

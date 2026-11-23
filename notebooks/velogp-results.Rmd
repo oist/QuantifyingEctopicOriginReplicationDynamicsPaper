@@ -187,7 +187,8 @@ VT.full <- SAMPLES |>
               read_tsv(group$vt_file, show_col_types = FALSE))
   }) |>
   mutate(
-    v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
+    # The factor two accounts for the two DNAPs in each fork
+    v.tot=2*rowSums(across(starts_with("v.ori")), na.rm=TRUE),
     active.siblings=rowSums(across(matches("^ori[CXZ][+-]$"), ~ if_else(!is.na(.x), .x==1, 0))),
     replicationtime=max(t[active.siblings > 0]),
     event=case_when(t == 0                            ~ "initiation",
@@ -842,9 +843,9 @@ p.v_vs_r.db22 <- VT.cycle |>
     lims(y=c(0, 1.5)) +
     labs(color=expression("time "*(t/`T`)),
          x=expression("forks per volume "*(R(t)==r(t)/2^{t/T})),
-         y=expression("relative velocity per fork "*(V["tot"](t)/(v[0]*r(t))))) +
-    geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
-    geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
+         y=expression("relative velocity per fork "*(V["tot"](t)/(2*v[0]*r(t))))) +
+    geom_point(aes(y=v.tot / (2*v0 * active.replisomes), color=t/doublingtime)) +
+    geom_smooth(aes(y=v.tot / (2*v0 * active.replisomes)),
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
     scale_color_continuous(palette="viridis")
 ggsave("../plots/velogp-v_vs_r-bhat2022.pdf", p.v_vs_r.db22, width=7, height=3.5)
@@ -863,9 +864,9 @@ p.v_vs_r <- VT.cycle |>
     lims(y=c(0, 1.5)) +
     labs(color=expression("time "*(t/`T`)),
          x=expression("forks per volume "*(R(t)==r(t)/2^{t/T})),
-         y=expression("relative velocity per fork "*(V["tot"](t)/(v[0]*r(t))))) +
-    geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
-    geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
+         y=expression("relative velocity per fork "*(V["tot"](t)/(2*v[0]*r(t))))) +
+    geom_point(aes(y=v.tot / (2*v0 * active.replisomes), color=t/doublingtime)) +
+    geom_smooth(aes(y=v.tot / (2*v0 * active.replisomes)),
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
     scale_color_continuous(palette="viridis")
 ggsave("../plots/velogp-v_vs_r.pdf", p.v_vs_r, width=7, height=5)
@@ -883,9 +884,9 @@ p.v_vs_r_m9 <- VT.cycle |>
     lims(y=c(0, 1.5)) +
     labs(color=expression("time "*(t/`T`)),
          x=expression("forks per volume "*(R(t)==r(t)/2^{t/T})),
-         y=expression("rel. fork vel. "*(V["tot"](t)/(v[0]*r(t))) * " ")) +
-    geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
-    geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
+         y=expression("rel. fork vel. "*(V["tot"](t)/(2*v[0]*r(t))) * " ")) +
+    geom_point(aes(y=v.tot / (2*v0 * active.replisomes), color=t/doublingtime)) +
+    geom_smooth(aes(y=v.tot / (2*v0 * active.replisomes)),
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
     scale_color_continuous(palette="viridis")
 ggsave("../plots/velogp-v_vs_r-m9.pdf", p.v_vs_r_m9, width=7, height=1.5)
@@ -904,9 +905,9 @@ p.v_vs_r_m9_p <- VT.cycle |>
     lims(y=c(0, 1.5)) +
     labs(color=expression("time "*(t/`T`)),
          x=expression("forks per volume "*(R(t)==r(t)/2^{t/T})),
-         y=expression("rel. fork vel. "*(V["tot"](t)/(v[0]*r(t))) * " ")) +
-    geom_point(aes(y=v.tot / (v0 * active.replisomes), color=t/doublingtime)) +
-    geom_smooth(aes(y=v.tot / (v0 * active.replisomes)),
+         y=expression("rel. fork vel. "*(V["tot"](t)/(2*v[0]*r(t))) * " ")) +
+    geom_point(aes(y=v.tot / (2*v0 * active.replisomes), color=t/doublingtime)) +
+    geom_smooth(aes(y=v.tot / (2*v0 * active.replisomes)),
                 method="lm", se=FALSE, linetype="dashed", color="black", linewidth=0.5) +
     scale_color_continuous(palette="viridis")
 ggsave("../plots/velogp-v_vs_r-m9-p.pdf", p.v_vs_r_m9_p, width=7, height=2.5)
@@ -923,12 +924,12 @@ p.v_vs_r.combined <- VT.cycle |>
   ggplot(aes(x=m)) +
     facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
     labs(x=expression("active forks per volume "*(R(t)==r(t)/2^{t/T})),
-         y=expression("fork velocity "*(V["tot"](t)/(v[0]*r(t)))*"  "),
+         y=expression("fork velocity "*(V["tot"](t)/(2*v[0]*r(t)))*"  "),
          color="") +
-    geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype,
+    geom_line(aes(y=v.tot / (2*v0 * active.replisomes), color=genotype,
                   group=paste(dataset, genotype, rep, active.replisomes, active.siblings.g0)),
               show.legend=FALSE, linetype="solid", alpha=0.4) +
-    geom_smooth(aes(y=v.tot / (v0 * active.replisomes), color=genotype),
+    geom_smooth(aes(y=v.tot / (2*v0 * active.replisomes), color=genotype),
                 method="lm", formula=y~x, se=FALSE, linetype="63", linewidth=0.75) +
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS)
@@ -947,12 +948,12 @@ p.v_vs_r.combined.alltemps <- VT.cycle |>
   ggplot(aes(x=m)) +
     facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
     labs(x=expression("active forks per volume "*(R(t)==r(t)/2^{t/T})),
-         y=expression("fork velocity "*(V["tot"](t)/(v[0]*r(t)))*"  "),
+         y=expression("fork velocity "*(V["tot"](t)/(2*v[0]*r(t)))*"  "),
          color="") +
-    geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype,
+    geom_line(aes(y=v.tot / (2*v0 * active.replisomes), color=genotype,
                   group=paste(dataset, genotype, rep, active.replisomes, active.siblings.g0)),
               show.legend=FALSE, linetype="solid", alpha=0.4) +
-    geom_smooth(aes(y=v.tot / (v0 * active.replisomes), color=genotype),
+    geom_smooth(aes(y=v.tot / (2*v0 * active.replisomes), color=genotype),
                 method="lm", formula=y~x, se=FALSE, linetype="63", linewidth=0.75) +
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS)
@@ -1376,7 +1377,7 @@ tab.stalls.m9_9 <- STALLS |>
 tab.stalls.m9_9 |>
   knitr::kable(booktabs=TRUE, escape=FALSE, format="latex", linesep="") |>
   kableExtra::add_header_above(c(" " = 1, "M9" = 3, "M9 -P" = 3)) |>
-  cat(file="../tables/velgo-stalls-m9-p.tex")
+  cat(file="../tables/velogp-stalls-m9-p.tex")
 
 tab.stalls.m9_9 |>
   knitr::kable(booktabs=TRUE, escape=FALSE, linesep="") |>

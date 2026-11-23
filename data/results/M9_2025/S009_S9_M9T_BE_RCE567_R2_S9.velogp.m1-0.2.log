@@ -10,6 +10,7 @@
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.gz
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.pdf
          - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vx.gz
+         - /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.pkl
     log: /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.log
     step script:
     | #!/bin/bash
@@ -30,13 +31,12 @@
     |   --vt-covariance "m1" \
     |   --vt-timescale "0.2" \
     |   --vt-magnitude "0.25" \
-    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.gz" \
-    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.gz" \
-    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vx.gz" \
-    |   --out-model "" \
-    |   --out-objects "" \
-    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.pdf" \
-    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.pdf" \
+    |   --out-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.gz" \
+    |   --out-trajectories "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.gz" \
+    |   --out-vx-feature-delays "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vx.gz" \
+    |   --out-objects "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.pkl" \
+    |   --plot-vt "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.pdf" \
+    |   --plot-abundance "/flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.pdf" \
     |   --origins "oriC,oriZ" \
     |   --growthrate "$(awk -F'\t' '$1 == "S009_S9_M9T_BE_RCE567_R2_S9" { print $2 }' '/bucket/PigolottiU/florian-pflug/EctopicOrigin/meta/M9_2025/growthrates.tab')" \
     |   --seed "42" \
@@ -46,7 +46,7 @@
     |   ${VELOGP_ERRORMODEL} \
     |    \
     |   "/bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.abd.w1000bp.gz"
-    executor: srun -p compute --job-name='S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/tmpgo826v5p
+    executor: srun -p compute --job-name='S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2' --mem=16G --time=1-0 -c 4 /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/tmp2oyjonzk
     running step ...
 *** SETTINGS
 Random seed: 42
@@ -835,21 +835,24 @@ Finalizing v0, g() and h() until the object cannot be further improved
 *** COMPUTING POSTERIOR DISTRIBUTIONS
 Replication time C: 2473 [s], baseline velocity v0 (log-mean of v(t) over [0, C]): 708.4 [bp/s]
 *** SAVING RESULTS
-Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.gz
-Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vx.gz
-Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.gz
+Saving fitting algorithm, loss function, fitted model and posterior covariances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.pkl
+Saving observed and predicted abundances to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.gz
+Saving v(x) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vx.gz
+Saving velocity profile and replisome trajectories x(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.gz
 /home/f/florian-pflug/Versioned/MFAPipeline/steps/velogp/velogp/model.py:37: UserWarning: torch.searchsorted(): input value tensor is non-contiguous, this will lower the performance due to extra data copy when converting non-contiguous tensor to contiguous, please use contiguous input value tensor if possible. This message will only appear once per program. (Triggered internally at /home/conda/feedstock_root/build_artifacts/libtorch_1786372131199/work/aten/src/ATen/native/BucketizationUtils.h:32.)
   return (torch.searchsorted(g, v, right=True) - 1).reshape(x.shape)
-Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.pdf
-Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.pdf
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.gz
+Plotting v(t) to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.pdf
+Plotting data and fitted model to /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.gz
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.gz ...
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.pdf
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.abd.pdf ...
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.gz
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.gz
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.gz ...
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.pdf
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.pdf
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vt.pdf ...
-    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-tdqiyfa4/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vx.gz
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vx.gz
     to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.vx.gz ...
+    copying /flash/PigolottiU/florian-pflug/tmp/EctopicOrigin/S009_S9_M9T_BE_RCE567_R2_S9-2gkevv60/velogp_abundance_file/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.pkl
+    to /bucket/PigolottiU/florian-pflug/EctopicOrigin/results/M9_2025/S009_S9_M9T_BE_RCE567_R2_S9.velogp.m1-0.2.pkl ...
     step done.
