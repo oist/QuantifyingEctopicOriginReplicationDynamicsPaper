@@ -146,7 +146,8 @@ VT.full <- SAMPLES |>
   }) |>
   mutate(
     i_t=(1:n())[order(t)],
-    v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
+    # The factor two accounts for the two DNAPs in each fork
+    v.tot=2*rowSums(across(starts_with("v.ori")), na.rm=TRUE),
     active.siblings=rowSums(across(matches("^((ori[C2])|(origin_of_replication1))[+-]$"),
                                    ~ if_else(!is.na(.x), .x==1, 0))),
     replicationtime=max(t[active.siblings > 0]),

@@ -150,7 +150,8 @@ VT.full <- SAMPLES |>
               read_tsv(group$vt_file, show_col_types = FALSE))
   }) |>
   mutate(
-    v.tot=rowSums(across(starts_with("v.ori")), na.rm=TRUE),
+    # The factor two accounts for the two DNAPs in each fork
+    v.tot=2*rowSums(across(starts_with("v.ori")), na.rm=TRUE),
     active.siblings=rowSums(across(matches("^ori[CX][+-]$"),
                                    ~ if_else(!is.na(.x), .x==1, 0))),
     replicationtime=max(t[active.siblings > 0]),
