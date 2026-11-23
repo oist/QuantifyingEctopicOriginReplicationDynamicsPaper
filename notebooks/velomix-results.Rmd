@@ -353,25 +353,25 @@ p.ter.steps
 
 Mean ± standard deviation over replicates of the VeloMix stalling probabilities $p_\text{stall}$ of the stall sites
 (terA and terD for +oriX, terC and terB for +oriZ) and of the failure probability $1 - p_\text{fire}$ of the ectopic
-origin, in percent. "--" marks sites that are not stall sites in the VeloMix model of the strain. "n.d." marks
-probabilities that are uninformative (infinite standard error) in at least one replicate, i.e. sites that are
-almost never reached by a replisome of the blocked direction.
+origin, in percent. "--" marks sites that are not stall sites in the VeloMix model of the strain, and probabilities
+that are uninformative (infinite standard error) in at least one replicate, i.e. sites that are almost never
+reached by a replisome of the blocked direction.
 
 ```{r echo=FALSE}
 format_mix_cell <- function(p, p.sd, nd)
   case_when(is.na(p) ~ "--",
-            nd ~ "n.d.",
+            nd ~ "--",
             .default=sprintf("%.0f $\\pm$ %.1f", p*100, p.sd*100))
 
 tab.velomix <- MIX.P |>
   filter((dataset=="LB_2023") | ((dataset=="M9_2025") & (medium=="M9")),
          genotype %in% c("+oriX", "+oriZ"),
          (type=="stall") | (name==ectopic)) |>
-  mutate(row=if_else(type=="stall", name, "ori failure"),
+  mutate(row=if_else(type=="stall", name, "ectopic origin"),
          p=if_else(type=="stall", probability, 1 - probability)) |>
   group_by(row, medium, temperature, genotype) |>
   summarise(p.mean=mean(p), p.sd=sd(p), nd=any(is.infinite(stderr)), .groups="drop") |>
-  mutate(row=factor(row, levels=c("terB", "terC", "terA", "terD", "ori failure"))) |>
+  mutate(row=factor(row, levels=c("terB", "terC", "terA", "terD", "ectopic origin"))) |>
   complete(row, nesting(medium, temperature, genotype)) |>
   mutate(cell=format_mix_cell(p.mean, p.sd, nd)) |>
   pivot_wider(id_cols="row", names_from=c("medium", "temperature", "genotype"),
@@ -386,14 +386,18 @@ tab.velomix <- MIX.P |>
     `+oriZ LB 37`=`LB.37.+oriZ`)
 
 tab.velomix |>
-  knitr::kable(col.names=c("site", "+oriZ", rep(c("+oriX", "+oriZ"), 2)),
+  knitr::kable(col.names=c("", "+oriZ", rep(c("+oriX", "+oriZ"), 2)),
                format="latex", escape=FALSE, booktabs=TRUE, linesep="") |>
   kableExtra::add_header_above(c(" " = 1, "M9 37$^\\circ$C" = 1,  "LB 17$^\\circ$C" = 2,
                                   "LB 37$^\\circ$C"=2), escape=FALSE)  |>
+  kableExtra::pack_rows("ter site blocking probabilities", 1, 4, escape=FALSE) |>
+  kableExtra::pack_rows("origin firing failure", 5, 5, escape=FALSE) |>
   cat(file="../tables/velomix.tex")
 
 tab.velomix |>
-  kableExtra::kbl(col.names=c("site", "+oriZ", rep(c("+oriX", "+oriZ"), 2))) |>
+  kableExtra::kbl(col.names=c("", "+oriZ", rep(c("+oriX", "+oriZ"), 2))) |>
   kableExtra::add_header_above(c(" " = 1, "M9 37$^\\circ$C" = 1,  "LB 17$^\\circ$C" = 2,
-                                  "LB 37$^\\circ$C"=2))
+                                  "LB 37$^\\circ$C"=2)) |>
+  kableExtra::pack_rows("ter site capture", 1, 4) |>
+  kableExtra::pack_rows("initiation failure", 5, 5)
 ```
