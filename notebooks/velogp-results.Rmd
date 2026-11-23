@@ -1404,8 +1404,7 @@ tab.ter.pblock <- STALLS |>
   reframe(
     site,
     `+oriZ M9 37`=format_cell(`delay.nz.M9.37.+oriZ`, `p_block.tp.M9.37.+oriZ`,
-                              `p_block.mean.M9.37.+oriZ`, `p_block.sd.M9.37.+oriZ`,
-                              th=0.05),
+                              `p_block.mean.M9.37.+oriZ`, `p_block.sd.M9.37.+oriZ`),
     `+oriX LB 17`=format_cell(`delay.nz.LB.17.+oriX`, `p_block.tp.LB.17.+oriX`,
                               `p_block.mean.LB.17.+oriX`, `p_block.sd.LB.17.+oriX`),
     `+oriZ LB 17`=format_cell(`delay.nz.LB.17.+oriZ`, `p_block.tp.LB.17.+oriZ`,
