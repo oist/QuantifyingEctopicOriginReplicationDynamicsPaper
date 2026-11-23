@@ -58,7 +58,7 @@ names(GENOTYPE.COLORS) <- STRAIN.GENOTYPE[names(GENOTYPE.COLORS)]
 a.steady <- function(p, ...) {
   pp <- list(...)
   p[names(pp)] <- pp
-  Q <- with(p, S * vr / vp) # [M], excess RNR capacity per mol of forks
+  Q <- with(p, 0.5 * S * vr / vp) # [M], excess RNR capacity per mol of forks
   with(p, (kappa*B / 2) * (
     sqrt((4*Kp*Q/(R*kappa*B)) + (1 - Q/R) ** 2) - (1 - Q/R)
   ))
@@ -80,9 +80,9 @@ vfork.steady <- function(p, ...) {
 
 ```{r include=FALSE}
 PARAMS <- local({
-  V = 1e-15 # [L]
+  V0 = 1e-15 # [L]
   Kp = 10e-6 # [M], DNAP Km
-  M1 = 1 / (6e23 * V) # [M], 1 copy / cell
+  M1 = 1 / (6e23 * V0) # [M], 1 copy / cell at initiation
   vr = 7 # [1/s], RNR Vmax
   B = 5e-3 # [M], rNDP pool size,
   kappa = 0.001 # [1], 
@@ -93,7 +93,7 @@ PARAMS <- local({
 ```{r echo=FALSE, fig.height=1, fig.width=3}
 VP.EXAMPLE <- 1500
 EXAMPLE <- tibble(
-  R=seq(from=0.00001, to=12, length.out=1000) / (6e23 * PARAMS$V),
+  R=0.5*seq(from=0.00001, to=12, length.out=1000) * PARAMS$M1,
   r=R/PARAMS$M1,
   vt=vfork.steady(PARAMS, R=R, vp=1500, S=1000 * PARAMS$M1),
   s_over_R=RNR_activity.steady(PARAMS, R=R, vp=VP.EXAMPLE, S=1000 * PARAMS$M1),
@@ -139,23 +139,23 @@ VT.model <- VT.cycle |>
            v0=median(group_wt$v0),
            vp=v0*2,
            R.mean=mean(group_wt$R),
-           RNR_copies_per_V_per_fork = 300,
+           RNR_copies_per_V_per_fork = 600,
            RNR_copies_per_V=R.mean * RNR_copies_per_V_per_fork,
            S=RNR_copies_per_V,
            dNTP_steady=a.steady(PARAMS, R=R, vp=vp, S=S),
            RNR_activity=RNR_activity.steady(PARAMS, R=R, vp=vp, S=S),
-           vt=vfork.steady(PARAMS, R=R, vp=vp, S=S))
+           v.fork=vfork.steady(PARAMS, R=R, vp=vp, S=S))
   })
 ```
 
 ```{r echo=FALSE}
-VT.model |>
+tab.rnrparams <- VT.model |>
   group_by(temperature) |>
   slice_head() |>
   ungroup() |>
   reframe(
     `$^\\circ$C`=temperature,
-    `$V$ [L]`=sprintf("%.0e", PARAMS$V),
+    `$V_0$ [L]`=sprintf("%.0e", PARAMS$V0),
     `NTP ($B$) [mM]`=1000*PARAMS$B,
     `RNR ($S$) [copies/V]`=round(RNR_copies_per_V),
     `$\\kappa$`=sprintf("%.0e", PARAMS$kappa),
@@ -163,9 +163,14 @@ VT.model |>
     `$v_r$ [NPT/s]`=round(PARAMS$vr),
     `$K_p$ [$\\mu$M]`=sprintf("%d", 1e6*PARAMS$Kp),
     `$v_p$ [bp/s]`=round(vp)
-  ) |>
+  )
+
+tab.rnrparams |>
   knitr::kable(booktabs=TRUE, escape=FALSE, format="latex") |>
-  cat()
+  cat(file="../tables/rnr-model-params.tex")
+
+tab.rnrparams |>
+  knitr::kable(booktabs=TRUE, escape=FALSE)
 ```
 
 
@@ -177,12 +182,12 @@ p.v_vs_r.model <- VT.cycle |>
   ggplot(aes(x=R)) +
     facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
     labs(x=expression("active forks per volume "*(R(t)==r(t)/2^{t/T})),
-         y=expression(atop("fork velocity", "("*V["tot"](t)/(v[0]*r(t))*")")),
+         y=expression(atop("fork velocity", "("*V["tot"](t)/(2*v[0]*r(t))*")")),
          color="") +
-    geom_line(aes(y=v.tot / (v0 * active.replisomes), color=genotype,
+    geom_line(aes(y=v.tot / (2*v0 * active.replisomes), color=genotype,
                   group=paste(dataset, genotype, rep, active.replisomes, active.siblings.g0)),
               show.legend=TRUE, linetype="solid", alpha=0.4) +
-    geom_line(data=VT.model, aes(y=vt/v0), linetype="63", linewidth=0.75) +
+    geom_line(data=VT.model, aes(y=v.fork/v0), linetype="63", linewidth=0.75) +
     guides(color=guide_legend(override.aes=list(alpha=1.0))) +
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS)
