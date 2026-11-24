@@ -394,7 +394,7 @@ tab.de.classes |>
 
 The following plot shows the correlation between DNA and RNA abundance ratios (both in log-space) for genes with a log2 foldchange between -2 and 2.
 
-```{r echo=FALSE, fig.height=3, fig.width=2}
+```{r echo=FALSE, fig.height=1.5, fig.width=2}
 p.corr <- FOLDCHANGES |>
   filter(abs(logFC) <= 2) |>
   ggplot(aes(y=logFC, x=logq.centered, color=genotype)) +
@@ -403,8 +403,12 @@ p.corr <- FOLDCHANGES |>
     geom_abline(intercept=0, slope=1, linetype="dashed", color="black") +
     scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
     labs(y=expression("mRNA abd. " * log[2]* " f.c."), x=expression("DNA abd. " * log[2]* " f.c."), color="") +
-    theme(legend.position = "bottom")
-ggsave("../plots/rnaseq-corr.pdf", p.corr, height=3, width=2)
+    theme(legend.position = "right",
+          legend.box.spacing = unit(0, "pt"),
+          legend.margin = margin(0,0,0,0, unit="pt"),
+          legend.box.margin = margin(0,0,0,0, unit="pt"),
+          plot.margin = margin(0,0,0,0, unit="pt"))
+ggsave("../plots/rnaseq-corr.pdf", p.corr, height=1.5, width=2)
 p.corr
 ```
 
