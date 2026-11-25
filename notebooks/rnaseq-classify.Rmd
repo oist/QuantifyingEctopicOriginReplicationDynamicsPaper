@@ -1,0 +1,470 @@
+---
+title: "Ectopic Origins: Dosage Buffering of Gene Expression"
+output:
+  pdf_document: default
+  html_notebook: default
+---
+
+This notebook classifies genes by how their expression responds to the changes
+in gene copy number caused by the ectopic origins. For each gene $g$ we model
+its expression change relative to the WT as
+
+$$\log_2 \mathrm{FC}_g = a_g + \beta_g \, \log_2 q_g,$$
+
+where $q_g$ is the DNA abundance ratio at the gene and $\beta_g$ its dosage
+response: $\beta_g = 1$ for expression proportional to copy number, and
+$\beta_g = 0$ for expression independent of copy number. Since oriX and oriZ
+change copy number in different parts of the chromosome, each gene has three
+dosage levels (WT, +oriX, +oriZ), from which $\beta_g$ is estimated.
+
+```{r message=TRUE, warning=TRUE, include=FALSE}
+library(tidyverse)
+library(patchwork)
+library(ggpubr)
+library(edgeR)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_rect(fill="grey95"),
+    strip.text = element_text(size=8),
+    legend.position = "bottom",
+    legend.box.spacing = unit(5, "pt")
+  )
+)
+
+options(scipen=0)
+
+FDR.THRESHOLD <- 0.05
+```
+
+# Data
+
+Samples, DNA abundance, read counts and the expression filter are the same as in `rnaseq-results.Rmd`.
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+RESULTS.DIR <- "../data/results"
+META.DIR <- "../data/meta"
+REGULONDB.DIR <- "../data/meta/RegulonDB"
+
+STRAIN.ORIGINS <- c(
+  `MG1655`="oriC",
+  `RCe504`="oriC,oriZ", `RCe567`="oriC,oriZ",
+  `JD1181`="oriC,oriX", `JD1203`="oriC,oriX")
+
+STRAIN.GENOTYPE <- c(
+  `MG1655`="WT",
+  `RCe504`="+oriZ", `RCe567`="+oriZ -tus",
+  `JD1181`="+oriX", `JD1203`="+oriX -tus")
+
+
+SAMPLES <- expand.grid(
+    dataset="LB_2023",
+    medium="LB",
+    strain=c("MG1655", "RCe504", "JD1181"),
+    temperature=c(37),
+    rep=c(1,2,3),
+    velogp=c(".m1-0.2")) |>
+  mutate(
+    sample_idx=1:n(),
+    origin=STRAIN.ORIGINS[as.character(strain)],
+    genotype=STRAIN.GENOTYPE[as.character(strain)]) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
+    dna_pattern <- paste0("T", group$temperature, "_DNA_",
+                          group$strain, "_R", group$rep, ".*")
+    dna_files <- list.files(path=dataset.dir, pattern=dna_pattern, include.dirs=FALSE, full.names=FALSE)
+    rna_pattern <- paste0("T", group$temperature, "_RNA_",
+                          group$strain, "_R", group$rep, ".*")
+    rna_files <- list.files(path=dataset.dir, pattern=rna_pattern, include.dirs=FALSE, full.names=FALSE)
+    dna_sample <- if (length(dna_files) > 0) gsub("^(.*_Exp_[^.]*)\\..*$", "\\1", dna_files[[1]]) else NA
+    rna_sample <- if (length(rna_files) > 0) gsub("^(.*_Exp_[^.]*)\\..*$", "\\1", rna_files[[1]]) else NA
+    abd_file <- paste0(dataset.dir, "/", dna_sample, ".velogp", group$velogp[1], ".abd.gz")
+    gc_file <- paste0(dataset.dir, "/", rna_sample, ".genecounts.tab")
+    group |> mutate(
+      dna_sample=dna_sample,
+      rna_sample=rna_sample,
+      abd_file=if (file.exists(abd_file)) abd_file else NA,
+      gc_file=if (file.exists(gc_file)) gc_file else NA
+    )
+  }) |>
+  ungroup() |>
+  mutate(rna_sample=factor(rna_sample, levels=rna_sample[order(sample_idx)]),
+         dna_sample=factor(dna_sample, levels=dna_sample[order(sample_idx)]))
+
+ABUNDANCE <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$abd_file, show_col_types = FALSE))
+  }) |>
+  ungroup()
+
+ABUNDANCE.RATIO <- ABUNDANCE |>
+  select(strain, genotype, pos, p_pred) |>
+  inner_join(ABUNDANCE |> filter(strain=="MG1655") |> select(pos, p_pred), join_by(pos),
+             relationship="many-to-many") |>
+  group_by(strain, genotype, pos) |>
+  summarise(q=mean(p_pred.x / p_pred.y), .groups="drop")
+
+COUNTS <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    tab <- read_tsv(group$gc_file, show_col_types = FALSE, comment = "#")
+    colnames(tab)[ncol(tab)] <- "count"
+    bind_cols(group |> select(-ends_with("_file")), tab)
+  }) |>
+  ungroup() |>
+  mutate(EntrezID=if_else(gene_biotype!="ercc_spikein",
+                          gsub(pattern="^.*GeneID:(\\d+).*$", "\\1", Dbxref),
+                          NA)) |>
+  filter(gene_biotype != "ercc_spikein")
+
+GENES <- COUNTS |>
+  group_by(Geneid) |>
+  slice_head() |>
+  ungroup() |>
+  select(Chr, Start, End, Strand, Length, gene, gene_synonym, EntrezID, Dbxref,
+         gene_biotype, Geneid)
+
+DGE <- edgeR::DGEList(
+  counts=COUNTS |>
+    pivot_wider(id_cols=c("Chr", "Start", "End", "Strand", "Length",
+                          "Geneid", "gene_synonym", "EntrezID"),
+                names_from="rna_sample", values_from="count", values_fill=0) |>
+    select(EntrezID:last_col()) |>
+    arrange(EntrezID) |>
+    select(-EntrezID),
+  samples=SAMPLES |>
+    semi_join(COUNTS, join_by(rna_sample)) |>
+    arrange(rna_sample),
+  group=SAMPLES |>
+    semi_join(COUNTS, join_by(rna_sample)) |>
+    arrange(rna_sample) |>
+    pull(strain),
+  genes=GENES |>
+    semi_join(COUNTS, join_by(EntrezID)) |>
+    arrange(EntrezID)
+)
+
+GENES.ANNOTATED <- as_tibble(DGE$genes)
+DGE <- DGE[filterByExpr(DGE), , keep.lib.sizes=FALSE]
+DGE <- normLibSizes(DGE)
+DGE <- estimateDisp(DGE)
+```
+
+## Dosage changes
+
+The DNA abundance ratio $q$ of each mutant relative to the WT is interpolated from the VeloGP fits at the midpoint of each gene, and $\log_2 q$ is centered across the tested genes.
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+GENE.POS <- DGE$genes |>
+  as_tibble() |>
+  transmute(Geneid, gene, Strand, Start, End, pos=(Start + End) / 2)
+
+# Centered log2 DNA abundance ratio per gene and mutant strain
+LOGQ <- bind_rows(lapply(c("RCe504", "JD1181"), function(s) {
+  ratio <- ABUNDANCE.RATIO |> filter(strain == s)
+  q.fun <- approxfun(ratio$pos, ratio$q, rule=2)
+  GENE.POS |>
+    transmute(strain=s, Geneid, logq=log2(q.fun(pos))) |>
+    mutate(logq=logq - mean(logq))
+})) |>
+  pivot_wider(names_from=strain, values_from=logq)
+
+DESIGN <- model.matrix(~0 + group, data=DGE$samples)
+colnames(DESIGN) <- levels(DGE$samples$group)
+
+LOGQ.LONG <- LOGQ |>
+  pivot_longer(-Geneid, names_to="strain", values_to="logq") |>
+  mutate(genotype=factor(STRAIN.GENOTYPE[strain], levels=c("+oriX", "+oriZ"))) |>
+  inner_join(GENE.POS, join_by(Geneid))
+
+```
+
+The range of dosage changes:
+
+```{r echo=FALSE}
+LOGQ.LONG |>
+  group_by(genotype) |>
+  summarise(genes=n(),
+            `min log2 q`=signif(min(logq), 2), `max log2 q`=signif(max(logq), 2),
+            `sd log2 q`=signif(sd(logq), 2)) |>
+  knitr::kable(booktabs=TRUE)
+```
+
+# Per-gene dosage slopes
+
+Expression is quantified as voom log-CPM values with precision weights (TMM-normalised library sizes, genes passing edgeR's `filterByExpr`). For each gene, two models are fitted to its nine samples by weighted least squares:
+
+1. the *dosage model*, $y = a + \beta \log_2 q$, where $\log_2 q$ is 0 for the WT samples and the gene's centered DNA abundance ratio for the mutant samples (2 parameters);
+2. the *strain model*, with one mean per strain (3 parameters).
+
+The residual variance $s^2$ of each gene is estimated from the strain model (6 residual degrees of freedom) and moderated across genes with limma's `squeezeVar`, giving $d = 6 + d_0$ degrees of freedom, where $d_0$ are the prior degrees of freedom. Three tests are performed per gene:
+
+* *Lack of fit* of the dosage model: $F = (\mathrm{RSS}_{\text{dosage}} - \mathrm{RSS}_{\text{strain}}) / s^2$, compared to $F(1, d)$. The three strain means lie on a line in $\log_2 q$ if and only if the dosage model fits.
+* $\beta = 1$ and $\beta = 0$: $t = (\hat\beta - \beta_0) / \mathrm{se}(\hat\beta)$, compared to $t(d)$, where $\mathrm{se}(\hat\beta)$ is computed from the moderated variance $s^2$.
+
+P-values of the lack-of-fit test are BH-adjusted across all tested genes. P-values of the slope tests are BH-adjusted across the genes without significant lack of fit. With FDR $\le$ `r FDR.THRESHOLD`, genes are classified (in this order of precedence) as
+
+* *regulated*: significant lack of fit;
+* *opposite*: $\beta$ significantly different from 0, and $\hat\beta < 0$;
+* *buffered*: $\beta$ significantly different from 1, and $\hat\beta < 1$;
+* *super-linear*: $\beta$ significantly different from 1, and $\hat\beta > 1$;
+* *linear*: $\beta$ significantly different from 0, but not from 1;
+* *undetermined*: neither slope test significant, or not tested because of low expression.
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+V <- voom(DGE, DESIGN)
+
+# Sample-wise log2 q per gene (0 for WT), genes in DGE order
+LOGQ.MATRIX <- sapply(as.character(DGE$samples$strain), function(s) {
+  if (s == "MG1655") rep(0, nrow(DGE)) else LOGQ[[s]][match(DGE$genes$Geneid, LOGQ$Geneid)]
+})
+stopifnot(!anyNA(LOGQ.MATRIX))
+
+PER.GENE <- t(sapply(seq_len(nrow(DGE)), function(i) {
+  y <- V$E[i, ]; w <- V$weights[i, ]
+  Xl <- cbind(1, LOGQ.MATRIX[i, ])
+  fl <- lm.wfit(Xl, y, w)
+  ff <- lm.wfit(DESIGN, y, w)
+  c(beta=unname(fl$coefficients[2]),
+    unscaled=solve(crossprod(Xl * sqrt(w)))[2, 2],
+    rss.lin=sum(w * fl$residuals^2),
+    rss.full=sum(w * ff$residuals^2))
+})) |>
+  as_tibble()
+
+DF.RESID <- ncol(DGE) - ncol(DESIGN)
+SQ <- squeezeVar(PER.GENE$rss.full / DF.RESID, df=DF.RESID)
+DF.TOTAL <- pmin(DF.RESID + SQ$df.prior, 1e3)
+
+GENE.SLOPES <- PER.GENE |>
+  mutate(Geneid=DGE$genes$Geneid,
+         s2=SQ$var.post,
+         se=sqrt(s2 * unscaled),
+         p.one=2 * pt(-abs((beta - 1) / se), df=DF.TOTAL),
+         p.zero=2 * pt(-abs(beta / se), df=DF.TOTAL),
+         p.lof=pf((rss.lin - rss.full) / s2, 1, DF.TOTAL, lower.tail=FALSE),
+         fdr.lof=p.adjust(p.lof, "BH")) |>
+  inner_join(GENE.POS, join_by(Geneid))
+
+# Tests of the slope are only meaningful without lack of fit, so they are
+# adjusted among those genes
+GENE.SLOPES <- GENE.SLOPES |>
+  mutate(lof=fdr.lof <= FDR.THRESHOLD,
+         fdr.one=if_else(lof, NA, p.adjust(if_else(lof, NA, p.one), "BH")),
+         fdr.zero=if_else(lof, NA, p.adjust(if_else(lof, NA, p.zero), "BH")),
+         class=factor(case_when(
+           lof ~ "regulated",
+           fdr.zero <= FDR.THRESHOLD & beta < 0 ~ "opposite",
+           fdr.one <= FDR.THRESHOLD & beta < 1 ~ "buffered",
+           fdr.one <= FDR.THRESHOLD & beta > 1 ~ "super-linear",
+           fdr.zero <= FDR.THRESHOLD ~ "linear",
+           TRUE ~ "undetermined"),
+           levels=c("regulated", "opposite", "buffered", "super-linear",
+                    "linear", "undetermined")))
+```
+
+```{r include=FALSE}
+# Genes removed by the expression filter are not tested, and count as undetermined
+FILTERED.GENES <- GENES.ANNOTATED |>
+  filter(!(Geneid %in% GENE.SLOPES$Geneid))
+FILTERED.BIOTYPES <- FILTERED.GENES |>
+  count(gene_biotype) |>
+  arrange(desc(n))
+GENE.CLASSES <- bind_rows(
+  GENE.SLOPES |> mutate(filtered=FALSE),
+  FILTERED.GENES |>
+    transmute(Geneid, gene, pos=(Start + End) / 2, filtered=TRUE,
+              class=factor("undetermined", levels=levels(GENE.SLOPES$class))))
+```
+
+Together, the classes cover all `r nrow(GENE.CLASSES)` annotated genes. The *undetermined* class contains
+
+* `r nrow(FILTERED.GENES)` genes removed by `filterByExpr` (`r paste0(FILTERED.BIOTYPES$n, " ", gsub("_", "-", FILTERED.BIOTYPES$gene_biotype), collapse=", ")`), and
+* `r sum(GENE.SLOPES$class == "undetermined")` tested genes for which neither slope test is significant.
+
+Percentages are relative to the classified genes, i.e. excluding the undetermined ones:
+
+```{r echo=FALSE}
+GENE.CLASSES |>
+  count(class, name="genes") |>
+  mutate(classified=(class != "undetermined"),
+         percent=if_else(classified,
+                         paste0(signif(100 * genes / sum(genes[classified]), 2), "%"),
+                         "--")) |>
+  select(class, genes, percent) |>
+  knitr::kable(booktabs=TRUE, align="lrr")
+```
+
+The pie chart shows how the classified genes divide into the classes (undetermined genes are excluded, as in the table above). All genes, with their slopes, tests and classes, are listed in `tables/rnaseq-classify-genes.tsv`.
+
+```{r echo=FALSE, fig.height=1.5, fig.width=2, warning=FALSE}
+PIE.COLORS <- c(regulated="grey50", opposite="#823B68", buffered="#E0A100",
+                `super-linear`="#C45306", linear="#6CA6A9")
+PIE.INSIDE.MIN <- 0.2   # Minimal fraction for a slice to be labelled inside
+PIE.DATA <- GENE.CLASSES |>
+  filter(class != "undetermined") |>
+  count(class) |>
+  mutate(class=factor(class, levels=names(PIE.COLORS))) |>
+  arrange(class) |>
+  # Slices are drawn counter-clockwise from the top (coord_polar, direction=-1)
+  mutate(ymin=lag(cumsum(n), default=0), ymax=cumsum(n), mid=(ymin + ymax) / 2,
+         label=sprintf("%s\n%d (%s%%)", class, n, signif(100 * n / sum(n), 2)),
+         # Horizontal position of the label on screen, used for its alignment
+         xs=-sin(2 * pi * mid / sum(n)),
+         hjust=case_when(xs > 0.2 ~ 0, xs < -0.2 ~ 1, TRUE ~ 0.5),
+         # Vertical position, used to keep labels near the top or bottom inside the plot
+         ys=cos(2 * pi * mid / sum(n)),
+         vjust=case_when(ys > 0.7 ~ 0.9, ys < -0.7 ~ 0.1, TRUE ~ 0.5),
+         # Slices large enough to hold their label are labelled inside
+         inside=(n / sum(n) >= PIE.INSIDE.MIN),
+         # Radius of inside labels: closer to the centre for very large slices,
+         # whose centroid lies near the middle of the pie
+         r.inside=if_else(n / sum(n) > 0.4, 0.45, 0.62))
+
+p.classes <- PIE.DATA |>
+  ggplot() +
+    geom_rect(aes(xmin=0, xmax=1, ymin=ymin, ymax=ymax, fill=class), color="white", linewidth=0.2) +
+    geom_text(data=~filter(.x, inside), aes(x=r.inside, y=mid, label=label),
+              size=1.7, lineheight=0.85, color="white") +
+    geom_segment(data=~filter(.x, !inside), aes(x=0.9, xend=1.06, y=mid, yend=mid), linewidth=0.2) +
+    geom_text(data=~filter(.x, !inside), aes(x=1.1, y=mid, label=label, hjust=hjust, vjust=vjust),
+              size=1.7, lineheight=0.85) +
+    coord_polar(theta="y", direction=-1, clip="off") +
+    scale_x_continuous(limits=c(0, 1), expand=c(0, 0), oob=scales::oob_keep) +
+    scale_fill_manual(values=PIE.COLORS, guide="none") +
+    theme_void(base_size=6) +
+    # coord_polar draws the pie with a diameter of 80% of the (square) panel.
+    # Negative margins on the top, right and bottom let the pie fill the
+    # plot height and touch its right edge, the outside labels all lie left.
+    theme(plot.margin=margin(-13.5, -13.5, -13.5, 22.5))
+ggsave("../plots/rnaseq-classify-classes.pdf", p.classes, height=1.5, width=2)
+p.classes
+```
+
+```{r include=FALSE}
+GENE.CLASSES |>
+  select(Geneid, gene, pos, filtered, beta, se, p.one, p.zero, p.lof, fdr.lof, fdr.one, fdr.zero, class) |>
+  arrange(pos) |>
+  write_tsv("../tables/rnaseq-classify-genes.tsv")
+```
+
+# Enrichment of GO terms and pathways
+
+GO terms and KEGG pathways are tested for enrichment amongst the genes of each class, in the same way as in `rnaseq-results.Rmd`. The background are the classified genes, i.e. all tested genes except the undetermined ones (for GO, restricted to the genes annotated in the respective ontology). GO enrichment is tested with Fisher's exact test as implemented in topGO, using the *elim* procedure (Alexa et al. 2006): terms are tested from the most specific to the most general, and the genes of each significant term are removed from its ancestors before these are tested. KEGG pathways are tested with edgeR's `kegga`. Terms and pathways with $p \le 10^{-6}$ in at least one class are listed, with the number of class genes, the number of classified genes in the term or pathway, and the p-value (for GO, of the unconditional test, for terms that are also significant under *elim*).
+
+```{r include=FALSE}
+ENRICHMENT.P.THRESHOLD <- 1e-6
+ENRICHMENT.CLASSES <- c("regulated", "opposite", "buffered", "super-linear", "linear")
+
+# Background: the classified genes (undetermined genes are excluded)
+UNIVERSE.GENES <- DGE$genes |>
+  as_tibble() |>
+  semi_join(GENE.SLOPES |> filter(class %in% ENRICHMENT.CLASSES), join_by(Geneid))
+UNIVERSE.ENTREZ <- UNIVERSE.GENES$EntrezID
+UNIVERSE.KEGG <- gsub("gene-", "", UNIVERSE.GENES$Geneid)
+
+# Tabulate significant terms with one "DE/N p=..." column per class, and "-"
+# where the term is not significant in that class
+enrichment.table <- function(sig, ..., threshold=ENRICHMENT.P.THRESHOLD) {
+  sig |>
+    filter(P.DE <= threshold) |>
+    mutate(class=factor(class, levels=ENRICHMENT.CLASSES),
+           value=paste0(DE, "/", N, " p=", signif(P.DE, 2))) |>
+    select(..., class, value) |>
+    pivot_wider(names_from=class, values_from=value, values_fill="-",
+                names_expand=TRUE) |>
+    select(..., all_of(ENRICHMENT.CLASSES)) |>
+    arrange(...)
+}
+
+# topGO is not attached (it would mask dplyr functions), so its functions and
+# classes are accessed through its namespace. groupGOTerms() creates the
+# GOBPTerm/GOMFTerm/GOCCTerm environments topGO relies on. Annotations are
+# passed via annFUN.GO2genes, which keeps only terms present in GO.db.
+suppressMessages(topGO::groupGOTerms())
+GO2GENES <- AnnotationDbi::as.list(org.EcK12.eg.db::org.EcK12.egGO2EG) |>
+  lapply(unique)
+
+go.enrichment <- function(de, universe, threshold=ENRICHMENT.P.THRESHOLD) {
+  genes <- factor(as.integer(universe %in% de), levels=0:1)
+  names(genes) <- universe
+  bind_rows(lapply(c("BP", "MF", "CC"), function(ont) {
+    godata <- suppressMessages(methods::new(
+      methods::getClass("topGOdata", where=asNamespace("topGO")),
+      ontology=ont, allGenes=genes, annot=topGO::annFUN.GO2genes,
+      GO2genes=GO2GENES, nodeSize=1))
+    classic <- suppressMessages(topGO::runTest(godata, algorithm="classic",
+                                               statistic="fisher"))
+    elim <- suppressMessages(topGO::runTest(godata, algorithm="elim",
+                                            statistic="fisher", cutOff=threshold))
+    stats <- topGO::termStat(godata)
+    tibble(GOID=rownames(stats), Ont=ont,
+           Term=AnnotationDbi::Term(GOID),
+           N=stats$Annotated, DE=stats$Significant,
+           P.DE=topGO::score(classic)[GOID],
+           P.elim=topGO::score(elim)[GOID])
+  }))
+}
+
+CLASS.GENES <- GENE.SLOPES |>
+  filter(class %in% ENRICHMENT.CLASSES) |>
+  inner_join(DGE$genes |> as_tibble() |> select(Geneid, EntrezID), join_by(Geneid)) |>
+  mutate(class=factor(class, levels=ENRICHMENT.CLASSES))
+
+GO.SIG <- CLASS.GENES |>
+  group_by(class) |>
+  group_modify(function(group, key) {
+    go.enrichment(as.character(group$EntrezID), as.character(UNIVERSE.ENTREZ)) |>
+      filter(P.DE <= ENRICHMENT.P.THRESHOLD)
+  }) |>
+  ungroup()
+
+PATHWAYS.SIG <- CLASS.GENES |>
+  group_by(class) |>
+  group_modify(function(group, key) {
+    r <- kegga(de=gsub("gene-", "", group$Geneid), universe=UNIVERSE.KEGG,
+               species="EcK12", species.KEGG="eco")
+    as_tibble(r, rownames="Pathway.id") |>
+      mutate(Pathway.id=substring(Pathway.id, 4))
+  }) |>
+  ungroup()
+```
+
+Enriched GO terms:
+
+```{r echo=FALSE}
+tab.go <- GO.SIG |>
+  filter(P.elim <= ENRICHMENT.P.THRESHOLD) |>
+  enrichment.table(Ont, Term)
+
+tab.go |>
+  knitr::kable(booktabs=TRUE, escape=TRUE, linesep="", format="latex") |>
+  cat(file="../tables/rnaseq-classify-go.tex")
+
+tab.go |>
+  knitr::kable(booktabs=TRUE)
+```
+
+Enriched KEGG pathways:
+
+```{r echo=FALSE}
+tab.pathway <- PATHWAYS.SIG |>
+  enrichment.table(Pathway)
+
+tab.pathway |>
+  knitr::kable(booktabs=TRUE, escape=TRUE, linesep="", format="latex") |>
+  cat(file="../tables/rnaseq-classify-pathway.tex")
+
+tab.pathway |>
+  knitr::kable(booktabs=TRUE)
+```
