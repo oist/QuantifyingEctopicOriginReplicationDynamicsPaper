@@ -1,0 +1,605 @@
+---
+title: "Ectopic Origins: Absolute mRNA Quantification via ERCC Spike-In"
+output:
+  html_notebook: default
+  pdf_document: default
+---
+
+
+```{r message=TRUE, warning=TRUE, include=FALSE}
+library(tidyverse)
+library(patchwork)
+library(ggpubr)
+library(ggborderline)
+library(edgeR)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_rect(fill="grey95"),
+    strip.text = element_text(size=8),
+    legend.position = "bottom",
+    legend.box.spacing = unit(5, "pt")
+  )
+)
+
+options(scipen=0)
+```
+
+# Samples
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+RESULTS.DIR <- "../data/results"
+META.DIR <- "../data/meta"
+
+# Mapping of strains to their origins of replication
+STRAIN.ORIGINS <- c(
+  `MG1655`="oriC",
+  `RCe504`="oriC,oriZ", `RCe567`="oriC,oriZ",
+  `JD1181`="oriC,oriX", `JD1203`="oriC,oriX")
+
+STRAIN.GENOTYPE <- c(
+  `MG1655`="WT",
+  `RCe504`="+oriZ", `RCe567`="+oriZ -tus",
+  `JD1181`="+oriX", `JD1203`="+oriX -tus")
+
+STRAIN.COLORS <- c(
+  `MG1655`="#2E4057",
+  `RCe504`="#66A182", `RCe567`="#EDAE49",
+  `JD1181`="#D1495B", `JD1203`="#A882DD"
+)
+
+GENOTYPE.COLORS <- STRAIN.COLORS
+names(GENOTYPE.COLORS) <- STRAIN.GENOTYPE[names(GENOTYPE.COLORS)]
+
+# List of strain, temperature and replicate combinations we have data for
+SAMPLES <- expand.grid(
+    dataset="LB_2023",
+    medium="LB",
+    strain=c("MG1655", "RCe504", "JD1181"),
+    temperature=c(37),
+    rep=c(1,2,3),
+    velogp=c(".m1-0.2")) |>
+  mutate(
+    sample_idx=1:n(),
+    origin=STRAIN.ORIGINS[as.character(strain)],
+    genotype=STRAIN.GENOTYPE[as.character(strain)]) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
+    dna_pattern <- paste0("T", group$temperature, "_DNA_",
+                          group$strain, "_R", group$rep, ".*") #"_Exp_[^.]*\\..*")
+    dna_files <- list.files(path=dataset.dir, pattern=dna_pattern, include.dirs=FALSE, full.names=FALSE)
+    rna_pattern <- paste0("T", group$temperature, "_RNA_",
+                          group$strain, "_R", group$rep, ".*") #"_Exp_[^.]*\\..*")
+    rna_files <- list.files(path=dataset.dir, pattern=rna_pattern, include.dirs=FALSE, full.names=FALSE)
+    dna_sample <- if (length(dna_files) > 0)
+      gsub("^(.*_Exp_[^.]*)\\..*$", "\\1", dna_files[[1]])
+    else
+      NA
+    rna_sample <- if (length(rna_files) > 0)
+      gsub("^(.*_Exp_[^.]*)\\..*$", "\\1", rna_files[[1]])
+    else
+      NA
+    abd_file <- paste0(dataset.dir, "/", dna_sample, ".velogp", group$velogp[1], ".abd.gz")
+    gc_file <- paste0(dataset.dir, "/", rna_sample, ".genecounts.tab")
+    group |> mutate(
+      dna_sample=dna_sample,
+      rna_sample=rna_sample,
+      abd_file=if (file.exists(abd_file)) abd_file else NA,
+      gc_file=if (file.exists(gc_file)) gc_file else NA
+    )
+  }) |>
+  ungroup() |>
+  mutate(rna_sample=factor(rna_sample, levels=rna_sample[order(sample_idx)]),
+         dna_sample=factor(dna_sample, levels=dna_sample[order(sample_idx)]))
+```
+
+## Spike-in and harvesting protocol
+
+ERCC RNA Spike-In Mix (Thermo 4456740) was added before RNA extraction: 1.5 µL of undiluted spike-in mix were combined with 1 mL RNA lysis buffer, and 100 µL of that were added to a 50 µL aliquot of cell suspension. The cell suspension was obtained by pelleting 1.8 mL of culture at OD ~0.4–0.8 and resuspending in 500 µL, so each aliquot contains the cells from 0.18 mL of culture. To convert to cells we use 10^9 cells/mL at OD 1.0. Copy numbers *per cell* thus inherit an unknown common scale error, whereas copy numbers per OD·mL do not.
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+# Undiluted spike-in mix (µL) per aliquot: 1.5 µL in 1.0015 mL, of which 100 µL
+ERCC.UL.PER.ALIQUOT <- 1.5 * 100 / (1000 + 1.5)
+# Molecules per attomole
+MOLECULES.PER.AMOL <- 6.02214076e23 * 1e-18
+# Culture volume (mL) represented by one aliquot
+CULTURE.ML.PER.ALIQUOT <- 1.8 * 50 / 500
+# Cells per mL culture per unit OD
+CELLS.PER.ML.OD <- 1e9
+
+HARVEST.OD <- tribble(
+  ~strain,  ~rep, ~od,
+  "MG1655", 1, 0.43, "MG1655", 2, 0.44, "MG1655", 3, 0.50,
+  "RCe504", 1, 0.47, "RCe504", 2, 0.45, "RCe504", 3, 0.58,
+  "JD1181", 1, 0.40, "JD1181", 2, 0.45, "JD1181", 3, 0.80
+)
+
+SAMPLES <- SAMPLES |>
+  left_join(HARVEST.OD, join_by(strain, rep)) |>
+  mutate(od.ml=od * CULTURE.ML.PER.ALIQUOT,
+         cells=od.ml * CELLS.PER.ML.OD)
+stopifnot(!anyNA(SAMPLES$od))
+```
+
+# DNA abundance
+
+```{r include=FALSE}
+# Load abundance data
+ABUNDANCE <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$abd_file, show_col_types = FALSE))
+  }) |>
+  group_by(sample_idx) |>
+  mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs))
+```
+
+```{r message=FALSE, include=FALSE}
+ABUNDANCE.RATIO <- ABUNDANCE |>
+  select(strain, genotype, pos, p_pred) |>
+  inner_join(ABUNDANCE |> filter(strain=="MG1655") |> select(pos, p_pred), join_by(pos),
+             relationship="many-to-many") |>
+  group_by(strain, genotype, pos) |>
+  summarise(p_pred=mean(p_pred.x),
+            p_pred.wt=mean(p_pred.y),
+            q=mean(p_pred.x / p_pred.y))
+```
+
+# Load read counts
+
+```{r include=FALSE}
+# Load counts of genes and ERCC spike-in transcripts
+COUNTS.ALL <- SAMPLES |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    tab <- read_tsv(group$gc_file, show_col_types = FALSE, comment = "#")
+    colnames(tab)[ncol(tab)] <- "count"
+    bind_cols(group |> select(-ends_with("_file")),
+              tab)
+  }) |>
+  ungroup() |>
+  mutate(EntrezID=if_else(gene_biotype!="ercc_spikein",
+                          gsub(pattern="^.*GeneID:(\\d+).*$", "\\1", Dbxref),
+                          NA))
+
+COUNTS <- COUNTS.ALL |> filter(gene_biotype != "ercc_spikein")
+```
+
+# ERCC spike-in calibration
+
+## Spike-in concentrations
+
+The kit contains two mixes, whose 92 transcripts fall into four subgroups (A–D) with Mix 1/Mix 2 ratios 4, 1, 0.67 and 0.5. We determine which mix was used by fitting read counts against the Mix 1 concentrations with a per-subgroup offset: for Mix 1 the offsets of B–D relative to A should vanish, for Mix 2 they should be log(4), log(6) and log(8).
+
+```{r include=FALSE}
+ERCC.CONC <- read_tsv(paste0(META.DIR, "/ERCC/cms_095046.txt"), show_col_types=FALSE) |>
+  transmute(Geneid=`ERCC ID`, subgroup,
+            conc.mix1=`concentration in Mix 1 (attomoles/ul)`,
+            conc.mix2=`concentration in Mix 2 (attomoles/ul)`)
+
+ERCC <- COUNTS.ALL |>
+  filter(gene_biotype == "ercc_spikein") |>
+  select(sample_idx, strain, genotype, rep, rna_sample, od, od.ml, cells, Geneid, Length, count) |>
+  inner_join(ERCC.CONC, join_by(Geneid))
+stopifnot(n_distinct(ERCC$Geneid) == 92)
+```
+
+```{r echo=FALSE}
+ERCC.MIXCHECK <- lm(log(count) - log(conc.mix1) - log(Length) ~ 0 + rna_sample + subgroup,
+                    data=ERCC |> filter(count >= 10))
+ERCC.MIXCHECK.COEF <- summary(ERCC.MIXCHECK)$coef
+ERCC.MIXCHECK.COEF[grepl("^subgroup", rownames(ERCC.MIXCHECK.COEF)), , drop=FALSE] |>
+  as_tibble(rownames="subgroup") |>
+  mutate(subgroup=sub("^subgroup", "", subgroup),
+         `expected (Mix 1)`=0,
+         `expected (Mix 2)`=log(4 / c(B=1, C=2/3, D=0.5)[subgroup])) |>
+  knitr::kable(digits=2)
+```
+
+The offsets are small (≤ 0.35, i.e. within the transcript-specific biases seen within subgroups) and far from the Mix 2 expectation, so Mix 1 was used.
+
+```{r include=FALSE}
+ERCC <- ERCC |>
+  mutate(conc=conc.mix1,
+         molecules=conc * ERCC.UL.PER.ALIQUOT * MOLECULES.PER.AMOL)
+
+# Spike-ins below this many molecules per aliquot are excluded from calibration
+ERCC.MIN.MOLECULES <- 1e6
+```
+
+## Dose-response
+
+For transcripts present in the library at $N_j$ molecules and of length $L_j$, the expected number of read pairs is $\kappa_i N_j L_j$ where $\kappa_i$ is the per-sample yield (read pairs per molecule per nucleotide). Plotting reads per kb against spike-in molecules should thus give a line with slope 1 in log-log space. Spike-ins below `r format(ERCC.MIN.MOLECULES, scientific=TRUE)` molecules per aliquot (expected only a handful of reads) are excluded from the calibration.
+
+```{r include=FALSE}
+ERCC <- ERCC |> mutate(calib=molecules >= ERCC.MIN.MOLECULES)
+
+# Free-slope fit to check linearity of the dose-response
+ERCC.SLOPE <- ERCC |>
+  filter(calib, count > 0) |>
+  group_by(rna_sample, strain, rep) |>
+  group_modify(function(group, key) {
+    fit <- lm(log(count / Length) ~ log(molecules), data=group)
+    tibble(slope=coef(fit)[2],
+           slope.se=summary(fit)$coef[2, 2],
+           r2=summary(fit)$r.squared,
+           n=nrow(group))
+  }) |>
+  ungroup()
+
+# Yield kappa with slope fixed at one: Poisson MLE kappa = sum(count) / sum(N L)
+# is dominated by the few most abundant spike-ins, so we instead use the mean of
+# log(count / (N L)) over calibration spike-ins, which weights all equally
+ERCC.KAPPA <- ERCC |>
+  filter(calib, count > 0) |>
+  group_by(sample_idx, rna_sample, strain, genotype, rep, od, od.ml, cells) |>
+  summarise(log.kappa=mean(log(count / (molecules * Length))),
+            log.kappa.se=sd(log(count / (molecules * Length))) / sqrt(n()),
+            ercc.reads=sum(count),
+            .groups="drop") |>
+  left_join(ERCC |> group_by(rna_sample) |> summarise(ercc.reads.all=sum(count)),
+            join_by(rna_sample)) |>
+  mutate(kappa=exp(log.kappa))
+```
+
+```{r echo=FALSE, fig.height=4, fig.width=7}
+p.ercc <- ERCC |>
+  filter(count > 0) |>
+  ggplot(aes(x=molecules, y=1e3 * count / Length)) +
+    geom_point(aes(shape=calib), size=1) +
+    geom_abline(data=ERCC.KAPPA, aes(intercept=log10(1e3 * kappa), slope=1), color="red") +
+    geom_text(data=ERCC.SLOPE,
+              aes(x=1e4, y=1e4, label=sprintf("slope=%.2f±%.2f\nR²=%.3f", slope, slope.se, r2)),
+              hjust=0, vjust=1, size=2.2) +
+    facet_wrap(~rna_sample, labeller=labeller(rna_sample=function(s) str_match(s, "RNA_(.*)_Exp")[,2])) +
+    scale_x_log10() + scale_y_log10() +
+    scale_shape_manual(values=c(`TRUE`=16, `FALSE`=1), labels=c(`TRUE`="used", `FALSE`="excluded")) +
+    labs(x="spike-in molecules per aliquot", y="read pairs per kb", shape="calibration")
+ggsave("../plots/rnaseq-ercc-dose.pdf", p.ercc, height=4, width=7)
+p.ercc
+```
+
+```{r echo=FALSE}
+ERCC.KAPPA |>
+  left_join(ERCC.SLOPE |> select(rna_sample, slope, slope.se, r2, n), join_by(rna_sample)) |>
+  transmute(strain, rep, od, `ERCC reads`=ercc.reads.all, n,
+            slope=sprintf("%.2f ± %.2f", slope, slope.se), r2=round(r2, 3),
+            `kappa [reads/(molecule·kb)]`=signif(1e3 * kappa, 3),
+            `se(log kappa)`=round(log.kappa.se, 3)) |>
+  knitr::kable()
+```
+
+# Absolute mRNA abundance
+
+For gene $g$ in sample $i$, the number of molecules in the aliquot is estimated as $n_{gi} = r_{gi} / (\kappa_i L_g)$. Dividing by the culture represented by the aliquot (`r CULTURE.ML.PER.ALIQUOT` mL × OD) gives molecules per OD·mL, and dividing by the estimated number of cells gives molecules per cell. Gene length is used as the effective length for both spike-ins and genes, which slightly overestimates the copy number of short genes (< ~500 bp).
+
+```{r include=FALSE}
+COPIES <- COUNTS |>
+  inner_join(ERCC.KAPPA |> select(sample_idx, kappa), join_by(sample_idx)) |>
+  mutate(molecules=count / (kappa * Length),
+         per.od.ml=molecules / od.ml,
+         per.cell=molecules / cells)
+
+COPIES.TOTAL <- COPIES |>
+  filter(gene_biotype == "protein_coding") |>
+  group_by(sample_idx, rna_sample, strain, genotype, rep, od) |>
+  summarise(mRNA.per.od.ml=sum(per.od.ml),
+            mRNA.per.cell=sum(per.cell),
+            .groups="drop")
+```
+
+The estimated total number of mRNA molecules (protein-coding genes) per cell is:
+
+```{r echo=FALSE}
+COPIES.TOTAL |>
+  group_by(strain, genotype) |>
+  summarise(`mRNA / cell`=sprintf("%.0f (%s)", mean(mRNA.per.cell),
+                                  paste(round(mRNA.per.cell), collapse=", ")),
+            `mRNA / OD·mL`=sprintf("%.2e", mean(mRNA.per.od.ml)),
+            .groups="drop") |>
+  knitr::kable()
+```
+
+```{r echo=FALSE}
+TOTAL.FIT <- lm(log(mRNA.per.od.ml) ~ relevel(factor(strain), "MG1655"), data=COPIES.TOTAL)
+TOTAL.FIT.COEF <- summary(TOTAL.FIT)$coef
+```
+
+Relative to the WT, the total amount of mRNA per unit biomass changes by a factor of `r signif(exp(TOTAL.FIT.COEF[3,1]), 3)` (p=`r signif(TOTAL.FIT.COEF[3,4], 2)`) for JD1181 (+oriX) and `r signif(exp(TOTAL.FIT.COEF[2,1]), 3)` (p=`r signif(TOTAL.FIT.COEF[2,4], 2)`) for RCe504 (+oriZ). The residual standard deviation between replicates is `r signif(summary(TOTAL.FIT)$sigma, 2)` in log space, which bounds the combined error of spike-in pipetting, OD measurement and aliquoting.
+
+```{r echo=FALSE, fig.height=2.5, fig.width=5}
+p.copies <- (COPIES |>
+  filter(gene_biotype == "protein_coding", per.cell > 0) |>
+  ggplot(aes(x=per.cell, color=genotype, group=rna_sample)) +
+    stat_ecdf(geom="step") +
+    scale_x_log10(labels=scales::label_log()) +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    labs(x="mRNA molecules per cell", y="fraction of genes", color="")) +
+  (COPIES.TOTAL |>
+  ggplot(aes(x=genotype, y=mRNA.per.cell, color=genotype)) +
+    geom_point(shape=4, size=2) +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    expand_limits(y=0) +
+    guides(color=guide_none()) +
+    labs(x="", y="total mRNA per cell")) +
+  plot_layout(widths=c(2, 1), guides="collect")
+ggsave("../plots/rnaseq-ercc-copies.pdf", p.copies, height=2.5, width=5)
+p.copies
+```
+
+These totals are at or above the upper end of typical literature values for *E. coli* (10³–10⁴ mRNAs per cell). Possible reasons are an inaccurate cell count per OD, loss or degradation of the spike-in relative to cellular RNA between addition and library preparation, and counting of partially degraded transcripts as molecule equivalents. Copy numbers *per OD·mL* and ratios between samples do not depend on the cell count, and ratios also do not depend on a common spike-in loss.
+
+The most abundant transcripts are:
+
+```{r echo=FALSE}
+COPIES |>
+  group_by(genotype, gene) |>
+  summarise(per.cell=mean(per.cell), .groups="drop") |>
+  pivot_wider(names_from=genotype, values_from=per.cell) |>
+  arrange(desc(WT)) |>
+  slice_head(n=20) |>
+  mutate(across(where(is.numeric), ~ round(.x, 1))) |>
+  knitr::kable()
+```
+
+# Spike-in vs. TMM normalisation
+
+TMM normalisation assumes that most genes do not change, which effectively forces the total mRNA output per unit biomass to be equal across strains. With the spike-in we can instead normalise to biomass, using the offset $\log(\kappa_i \cdot \mathrm{OD}_i)$. Fold changes then measure the change in mRNA per cell (assuming equal cells per OD).
+
+```{r message=FALSE, include=FALSE}
+# Create list of genes
+GENES <- COUNTS |>
+  group_by(Geneid) |>
+  slice_head() |>
+  select(Chr, Start, End, Strand, Length, gene, gene_synonym, EntrezID, Dbxref,
+         gene_biotype)
+
+# Create DGE object with read counts and samples, group, gene meta-info
+DGE <- edgeR::DGEList(
+  counts=COUNTS |>
+    pivot_wider(id_cols=c("Chr", "Start", "End", "Strand", "Length",
+                          "Geneid", "gene_synonym", "EntrezID"),
+                names_from="rna_sample", values_from="count", values_fill=0) |>
+    select(EntrezID:last_col()) |>
+    arrange(EntrezID) |>
+    select(-EntrezID),
+  samples=SAMPLES |>
+    semi_join(COUNTS, join_by(rna_sample)) |>
+    arrange(rna_sample),
+  group=SAMPLES |>
+    semi_join(COUNTS, join_by(rna_sample)) |>
+    arrange(rna_sample) |>
+    pull(strain),
+  genes=GENES |>
+    semi_join(COUNTS, join_by(EntrezID)) |>
+    arrange(EntrezID)
+)
+
+# Remove lowly expressed genes, normalize lib sizes and estimate dispersion model
+DGE <- DGE[filterByExpr(DGE), , keep.lib.sizes=FALSE]
+DGE <- normLibSizes(DGE)
+DGE <- estimateDisp(DGE)
+
+# Spike-in based offsets, in the same column order as DGE. The offset is the log
+# of kappa (reads per molecule per nt) times the biomass (OD·mL) in the aliquot.
+# It is shifted to have the same mean as the TMM offsets, which leaves fold
+# changes unaffected but keeps logCPM values on the familiar scale.
+KAPPA.DGE <- ERCC.KAPPA$kappa[match(DGE$samples$rna_sample, ERCC.KAPPA$rna_sample)]
+OFFSET.TMM <- log(DGE$samples$lib.size * DGE$samples$norm.factors)
+OFFSET.ERCC <- log(KAPPA.DGE * DGE$samples$od.ml)
+OFFSET.ERCC <- OFFSET.ERCC - mean(OFFSET.ERCC) + mean(OFFSET.TMM)
+stopifnot(!anyNA(OFFSET.ERCC))
+
+NORM.COMPARISON <- DGE$samples |>
+  as_tibble() |>
+  transmute(rna_sample, strain, genotype, rep, od,
+            log.ratio=(OFFSET.TMM - OFFSET.ERCC) - mean(OFFSET.TMM - OFFSET.ERCC))
+
+DESIGN <- model.matrix(~0 + group, data=DGE$samples)
+colnames(DESIGN) <- levels(DGE$samples$group)
+
+# Fits with TMM and with spike-in offsets. The spike-in offsets differ from the
+# TMM offsets between replicates of the same strain, so they change the fitted
+# values and the dispersions must be re-estimated.
+FIT.TMM <- glmQLFit(DGE, DESIGN)
+DGE.ERCC <- DGE
+DGE.ERCC$offset <- expandAsMatrix(OFFSET.ERCC, dim(DGE))
+DGE.ERCC <- estimateDisp(DGE.ERCC, DESIGN)
+FIT.ERCC <- glmQLFit(DGE.ERCC, DESIGN)
+
+FOLDCHANGES <- bind_rows(lapply(c("RCe504", "JD1181"), function(s) {
+  contrast <- makeContrasts(contrasts=paste0(s, "-MG1655"), levels=DESIGN)
+  qlf.tmm <- glmQLFTest(FIT.TMM, contrast=contrast)
+  qlf.ercc <- glmQLFTest(FIT.ERCC, contrast=contrast)
+  tibble(strain=s, genotype=STRAIN.GENOTYPE[s],
+         Geneid=qlf.tmm$genes$Geneid, gene=qlf.tmm$genes$gene,
+         pos=(qlf.tmm$genes$Start + qlf.tmm$genes$End) / 2,
+         logCPM=qlf.tmm$table$logCPM,
+         logFC.tmm=qlf.tmm$table$logFC,
+         FDR.tmm=p.adjust(qlf.tmm$table$PValue, method="BH"),
+         logFC.ercc=qlf.ercc$table$logFC,
+         FDR.ercc=p.adjust(qlf.ercc$table$PValue, method="BH"))
+}))
+```
+
+The log ratio between the TMM and the spike-in normalisation factor of each sample (centered) shows how much the two normalisations disagree. Systematic differences between strains indicate a change of total mRNA per biomass; differences between replicates of one strain reflect the noise of the spike-in normalisation (spike-in pipetting, OD measurement and aliquoting).
+
+```{r echo=FALSE, fig.height=2.5, fig.width=3}
+p.norm <- NORM.COMPARISON |>
+  ggplot(aes(x=genotype, y=log.ratio / log(2), color=genotype)) +
+    geom_hline(yintercept=0, linetype="dashed") +
+    geom_point(shape=4, size=2) +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    guides(color=guide_none()) +
+    labs(x="", y=expression(log[2] * " TMM / spike-in factor"))
+ggsave("../plots/rnaseq-ercc-norm.pdf", p.norm, height=2.5, width=3)
+p.norm
+```
+
+```{r echo=FALSE}
+FDR.THRESHOLD <- 0.05
+
+FOLDCHANGES |>
+  group_by(genotype) |>
+  summarise(`median logFC (TMM)`=median(logFC.tmm),
+            `median logFC (spike-in)`=median(logFC.ercc),
+            `DE (TMM)`=sum(FDR.tmm <= FDR.THRESHOLD),
+            `DE (spike-in)`=sum(FDR.ercc <= FDR.THRESHOLD),
+            `DE (both)`=sum(FDR.tmm <= FDR.THRESHOLD & FDR.ercc <= FDR.THRESHOLD)) |>
+  knitr::kable(digits=3)
+```
+
+## Which normalisation is preferable?
+
+We compare TMM with two spike-in normalisations, both of which include the biomass (OD·mL) of each aliquot: the fitted yield $\kappa_i$ used above (mean of $\log(r_{ij}/(N_j L_j))$ over calibration spike-ins), and the total number of ERCC reads $E_i$. Since the spike-in composition is the same in all samples, $E_i$ is proportional to $\kappa_i$, but it is dominated by the abundant spike-ins and thus has much less counting noise.
+
+```{r message=FALSE, include=FALSE}
+NORM.SAMPLES <- DGE$samples |>
+  as_tibble() |>
+  select(rna_sample, strain, genotype, rep, od, od.ml) |>
+  left_join(ERCC |>
+              group_by(rna_sample) |>
+              summarise(ercc.total=sum(count),
+                        # Poisson variance of the mean-of-logs estimator of log kappa
+                        log.kappa.var.pois=sum(1 / count[calib & count > 0]) /
+                          sum(calib & count > 0)^2),
+            join_by(rna_sample)) |>
+  mutate(offset.tmm=OFFSET.TMM,
+         offset.kappa=OFFSET.ERCC,
+         offset.total=log(ercc.total * od.ml),
+         offset.total=offset.total - mean(offset.total) + mean(OFFSET.TMM))
+
+# Pooled within-strain standard deviation (log2)
+within.sd <- function(x, g) {
+  ss <- sum(tapply(x, g, function(v) sum((v - mean(v))^2)))
+  sqrt(ss / (length(x) - length(unique(g)))) / log(2)
+}
+
+NORM.NOISE <- tibble(
+  quantity=c("TMM vs. spike-in (kappa)", "TMM vs. spike-in (total ERCC reads)",
+             "spike-in (kappa) vs. spike-in (total ERCC reads)",
+             "counting noise of spike-in (kappa)", "counting noise of spike-in (total ERCC reads)"),
+  `SD [log2]`=c(
+    with(NORM.SAMPLES, within.sd(offset.tmm - offset.kappa, strain)),
+    with(NORM.SAMPLES, within.sd(offset.tmm - offset.total, strain)),
+    with(NORM.SAMPLES, within.sd(offset.kappa - offset.total, strain)),
+    sqrt(mean(NORM.SAMPLES$log.kappa.var.pois)) / log(2),
+    sqrt(mean(1 / NORM.SAMPLES$ercc.total)) / log(2)))
+
+# Strain effect on the (log2) ratio of TMM and spike-in factors, i.e. the change
+# of total mRNA per biomass relative to WT, and its dependence on harvest OD
+NORM.SAMPLES <- NORM.SAMPLES |>
+  mutate(log2.ratio=(offset.tmm - offset.total) / log(2))
+NORM.STRAIN.FIT <- lm(log2.ratio ~ relevel(factor(strain), "MG1655"), data=NORM.SAMPLES)
+NORM.STRAIN.COEF <- summary(NORM.STRAIN.FIT)$coef
+rownames(NORM.STRAIN.COEF) <- sub("^relevel.*\\)", "", rownames(NORM.STRAIN.COEF))
+NORM.OD.COR <- cor.test(residuals(NORM.STRAIN.FIT), log(NORM.SAMPLES$od))
+
+# DE analysis under each normalisation, with dispersions re-estimated for each
+fit.with.offset <- function(offset) {
+  dge <- DGE
+  dge$offset <- expandAsMatrix(offset, dim(dge))
+  dge <- estimateDisp(dge, DESIGN)
+  list(dge=dge, fit=glmQLFit(dge, DESIGN))
+}
+NORM.FITS <- list(
+  `TMM`=list(dge=DGE, fit=FIT.TMM),
+  `spike-in (kappa)`=list(dge=DGE.ERCC, fit=FIT.ERCC),
+  `spike-in (total ERCC reads)`=fit.with.offset(NORM.SAMPLES$offset.total))
+
+NORM.DE <- imap_dfr(NORM.FITS, function(nf, name) {
+  bind_rows(lapply(c("RCe504", "JD1181"), function(s) {
+    qlf <- glmQLFTest(nf$fit, contrast=makeContrasts(contrasts=paste0(s, "-MG1655"),
+                                                     levels=DESIGN))
+    tibble(normalisation=name, genotype=STRAIN.GENOTYPE[s],
+           BCV=sqrt(nf$dge$common.dispersion),
+           DE=sum(p.adjust(qlf$table$PValue, method="BH") <= FDR.THRESHOLD),
+           `median logFC`=median(qlf$table$logFC))
+  }))
+})
+
+# Per-sample median log2 residual over all genes: a sample-wide shift of all
+# genes that the normalisation does not account for
+NORM.RESID <- imap_dfr(NORM.FITS, function(nf, name) {
+  r <- log2((DGE$counts + 0.5) / (nf$fit$fitted.values + 0.5))
+  tibble(normalisation=name, rna_sample=colnames(r), median.resid=apply(r, 2, median))
+}) |>
+  left_join(NORM.SAMPLES |> select(rna_sample, strain, genotype, rep, od), join_by(rna_sample)) |>
+  mutate(normalisation=factor(normalisation, levels=names(NORM.FITS)))
+```
+
+Between replicates of the same strain, the normalisation factors of TMM and the spike-in disagree by about 10%. The counting noise of the spike-in explains only a small part of this, so most of the disagreement is due to sample-wide errors (spike-in and aliquot pipetting, OD measurement) or to genuine replicate-to-replicate variation in mRNA per biomass:
+
+```{r echo=FALSE}
+NORM.NOISE |> knitr::kable(digits=3)
+```
+
+Relative to the WT, the spike-in indicates a change of total mRNA per biomass of `r signif(NORM.STRAIN.COEF["JD1181",1], 2)` ± `r signif(NORM.STRAIN.COEF["JD1181",2], 2)` log2 (p=`r signif(NORM.STRAIN.COEF["JD1181",4], 2)`) for +oriX and `r signif(NORM.STRAIN.COEF["RCe504",1], 2)` ± `r signif(NORM.STRAIN.COEF["RCe504",2], 2)` log2 (p=`r signif(NORM.STRAIN.COEF["RCe504",4], 2)`) for +oriZ (total ERCC reads, positive values mean more mRNA per biomass). Neither is significant, so the data do not contradict TMM's assumption of equal total mRNA per biomass; with this noise level, however, shifts below roughly `r signif(2.8 * NORM.STRAIN.COEF["RCe504",2], 1)` log2 could not have been detected. Within strains, the disagreement does not correlate significantly with harvest OD (r=`r signif(NORM.OD.COR$estimate, 2)`, p=`r signif(NORM.OD.COR$p.value, 2)`).
+
+Under spike-in normalisation, all genes of a sample shift together by up to ±0.2 log2, in a way that is not reproducible between replicates (by construction, TMM centers these residuals):
+
+```{r echo=FALSE, fig.height=2.5, fig.width=5}
+p.norm.resid <- NORM.RESID |>
+  ggplot(aes(x=genotype, y=median.resid, color=genotype)) +
+    geom_hline(yintercept=0, linetype="dashed") +
+    geom_point(shape=4, size=2) +
+    facet_grid(cols=vars(normalisation)) +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    guides(color=guide_none()) +
+    labs(x="", y=expression("median gene " * log[2] * " residual"))
+ggsave("../plots/rnaseq-ercc-norm-resid.pdf", p.norm.resid, height=2.5, width=5)
+p.norm.resid
+```
+
+These sample-wide shifts inflate the biological coefficient of variation (BCV) and reduce the number of DE genes:
+
+```{r echo=FALSE}
+NORM.DE |>
+  pivot_wider(names_from=genotype, values_from=c(DE, `median logFC`), names_sep=" ") |>
+  knitr::kable(digits=3)
+```
+
+TMM is therefore preferable for differential expression testing: it has lower dispersion and more power, and the spike-in shows no significant change of total mRNA per biomass that TMM would remove. The spike-in remains useful for the absolute scale (copies per OD·mL or per cell) and as a check that no large global shift is hidden by TMM. Spike-in normalisation would only be preferable for DE testing if total mRNA per biomass changed substantially between conditions (which TMM would hide), or if fold changes per unit biomass rather than relative to the rest of the transcriptome were of interest. In that case, the per-sample normalisation factors should be computed from the total number of ERCC reads rather than from the fitted $\kappa_i$, since the total is dominated by the abundant spike-ins and has much less counting noise (`r signif(NORM.NOISE[[2]][5], 1)` vs. `r signif(NORM.NOISE[[2]][4], 1)` log2). The fitted $\kappa_i$ is still required for absolute copy numbers, since only the dose-response fit relates reads to molecules.
+
+## Comparison with DNA dosage
+
+The DNA abundance profiles are only determined up to a scale (they are normalised relative to the origin), so the absolute DNA content per cell, and thus the uncentered DNA abundance ratio, is unknown. We therefore show the fold changes under both normalisations against the centered log DNA ratio. Under spike-in normalisation, a vertical offset of the cloud from the diagonal reflects a change of total mRNA per biomass that TMM removes.
+
+```{r include=FALSE}
+FOLDCHANGES <- FOLDCHANGES |>
+  group_by(genotype) |>
+  group_modify(function (group, key) {
+    ratio <- ABUNDANCE.RATIO |> filter(genotype==key$genotype)
+    # rule=2 extends q constantly to the few genes beyond the outermost bins
+    q.fun <- approxfun(ratio$pos, ratio$q, rule=2)
+    group |> mutate(q=q.fun(pos))
+  }) |>
+  mutate(logq.centered = log2(q) - mean(log2(q))) |>
+  ungroup()
+```
+
+```{r echo=FALSE, fig.height=3, fig.width=5}
+p.corr <- FOLDCHANGES |>
+  pivot_longer(c(logFC.tmm, logFC.ercc), names_to="normalisation", values_to="logFC",
+               names_prefix="logFC.") |>
+  mutate(normalisation=recode(normalisation, tmm="TMM", ercc="spike-in")) |>
+  filter(abs(logFC) <= 2) |>
+  ggplot(aes(y=logFC, x=logq.centered, color=genotype)) +
+    geom_point(shape=4, alpha=0.3) +
+    stat_smooth(method="loess", formula=y~x, geom="borderline", bordercolor="black", linewidth=1, borderwidth=0.25) +
+    geom_abline(intercept=0, slope=1, linetype="dashed", color="black") +
+    facet_grid(cols=vars(normalisation)) +
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    labs(y=expression("mRNA abd. " * log[2]* " f.c."), x=expression("DNA abd. " * log[2]* " f.c. (centered)"), color="")
+ggsave("../plots/rnaseq-ercc-corr.pdf", p.corr, height=3, width=5)
+p.corr
+```
