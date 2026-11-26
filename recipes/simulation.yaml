@@ -1,0 +1,159 @@
+project: EctopicOrigin
+dataset: Simulation
+base_dir: /bucket/PigolottiU/florian-pflug
+tmp_base_dir: /flash/PigolottiU/florian-pflug/tmp/
+out_dir: '{project_dir}/results/{dataset}'
+# The simulation script and the genome, annotation and sites file are taken from this
+# repository. {simulation_dir} is the directory this recipe was loaded from, i.e. this
+# assumes that arubaito is run from within recipes/ (arubaito simulation ...). Otherwise,
+# override repo_dir on the command line (repo_dir=/path/to/EcoliEctopicOrigins).
+repo_dir: '{simulation_dir}/..'
+meta_dir: '{repo_dir}/data/meta/{dataset}'
+# An all-N genome; VeloGP only uses the chromosome name and length
+genome_file: '{meta_dir}/genome.fna.gz'
+gff_file: '{meta_dir}/genome.gff'
+# Origins (ori1 at 2.5Mb, ori2 60 degrees further at 3.33Mb) and delay sites site01..site10
+origin_file: '{meta_dir}/sites.bed'
+windowsize: 1000
+# Doubling time 60 min
+growthrate_perhour: 0.6931472
+# Simulation parameters, see scripts/simulate-abundance.py
+sim_script: '{repo_dir}/scripts/simulate-abundance.py'
+sim_chromosome: chr
+sim_genome_length: 5000000
+sim_library_size: 10000000
+sim_overdispersion: 0.0002
+sim_v0: 500
+sim_vt: v0
+# Delays in seconds. The nominal replication period C (constant velocity v0, including
+# delays) is about 6100s with one and 5300s with two origins, so delays lie between
+# roughly 1% and 10% of C.
+sim_delays: 'site01=300,site02=150,site03=450,site04=75,site05=250,site06=50,site07=100,site08=500,site09=200,site10=350'
+sim_seed: '{sample}'
+sim_truth_vt_file: '{out_dir}/{sample}.truth.vt.gz'
+sim_truth_vx_file: '{out_dir}/{sample}.truth.vx.gz'
+velogp_seed: 42
+velogp_perturbation_min: 0.001
+velogp_vx_types: ''
+velogp_vx_names: site01,site02,site03,site04,site05,site06,site07,site08,site09,site10
+velogp_vt_cov: m1
+velogp_vt_timescale: 0.2
+velogp_vt_magnitude: 0.25
+velogp_suffix: '.{velogp_vt_cov}-{velogp_vt_timescale}'
+velogp_errormodel: true
+velogp_extra_args: ""
+steps:
+  - simulate
+  - velogp
+use:
+  - mfa_pipeline
+simulate_step:
+  input:
+    - origin_file
+  output:
+    - abundance_file
+    - sim_truth_vt_file
+    - sim_truth_vx_file
+  override:
+    step_cores: 1
+    step_memory_gb: 4
+    step_time: '0-1'
+  script: |
+    set -e
+    python '{sim_script}' \
+      --genome-length '{sim_genome_length}' \
+      --chromosome '{sim_chromosome}' \
+      --growthrate '{growthrate_perhour}' \
+      --windowsize '{windowsize}' \
+      --library-size '{sim_library_size}' \
+      --overdispersion '{sim_overdispersion}' \
+      --v0 '{sim_v0}' \
+      --vt '{sim_vt}' \
+      --sites '{origin_file}' \
+      --origins '{origins}' \
+      --delays '{sim_delays}' \
+      --seed '{sim_seed}' \
+      --out-abundance '{abundance_file}' \
+      --out-vt '{sim_truth_vt_file}' \
+      --out-vx '{sim_truth_vx_file}'
+# Samples are named Sim_<n>ori_<v(t) case>_<replicate>
+targets:
+  simulation:
+    override:
+      steps: [ simulate, velogp ]
+    ori1:
+      override:
+        origins: ori1
+      ori1_const:  # constant
+        override:
+          sim_vt: 'v0'
+        targets:
+          - sample: Sim_1ori_const_1
+          - sample: Sim_1ori_const_2
+          - sample: Sim_1ori_const_3
+      ori1_inc:  # increasing
+        override:
+          sim_vt: 'v0 * (0.75 + 0.5 * np.clip(t / C, 0, 1))'
+        targets:
+          - sample: Sim_1ori_inc_1
+          - sample: Sim_1ori_inc_2
+          - sample: Sim_1ori_inc_3
+      ori1_dec:  # decreasing
+        override:
+          sim_vt: 'v0 * (1.25 - 0.5 * np.clip(t / C, 0, 1))'
+        targets:
+          - sample: Sim_1ori_dec_1
+          - sample: Sim_1ori_dec_2
+          - sample: Sim_1ori_dec_3
+      ori1_jump:  # jump
+        override:
+          sim_vt: 'v0 * np.where(t < C / 2, 0.75, 1.25)'
+        targets:
+          - sample: Sim_1ori_jump_1
+          - sample: Sim_1ori_jump_2
+          - sample: Sim_1ori_jump_3
+      ori1_osc:  # oscillating
+        override:
+          sim_vt: 'v0 * (1 + 0.25 * np.sin(2 * np.pi * t / (C / 2)))'
+        targets:
+          - sample: Sim_1ori_osc_1
+          - sample: Sim_1ori_osc_2
+          - sample: Sim_1ori_osc_3
+    ori2:
+      override:
+        origins: ori1,ori2
+      ori2_const:  # constant
+        override:
+          sim_vt: 'v0'
+        targets:
+          - sample: Sim_2ori_const_1
+          - sample: Sim_2ori_const_2
+          - sample: Sim_2ori_const_3
+      ori2_inc:  # increasing
+        override:
+          sim_vt: 'v0 * (0.75 + 0.5 * np.clip(t / C, 0, 1))'
+        targets:
+          - sample: Sim_2ori_inc_1
+          - sample: Sim_2ori_inc_2
+          - sample: Sim_2ori_inc_3
+      ori2_dec:  # decreasing
+        override:
+          sim_vt: 'v0 * (1.25 - 0.5 * np.clip(t / C, 0, 1))'
+        targets:
+          - sample: Sim_2ori_dec_1
+          - sample: Sim_2ori_dec_2
+          - sample: Sim_2ori_dec_3
+      ori2_jump:  # jump
+        override:
+          sim_vt: 'v0 * np.where(t < C / 2, 0.75, 1.25)'
+        targets:
+          - sample: Sim_2ori_jump_1
+          - sample: Sim_2ori_jump_2
+          - sample: Sim_2ori_jump_3
+      ori2_osc:  # oscillating
+        override:
+          sim_vt: 'v0 * (1 + 0.25 * np.sin(2 * np.pi * t / (C / 2)))'
+        targets:
+          - sample: Sim_2ori_osc_1
+          - sample: Sim_2ori_osc_2
+          - sample: Sim_2ori_osc_3
