@@ -1,0 +1,5 @@
+source_seqid	source_start	source_end	new_seqid	new_start	new_end	orientation
+NZ_LT906614.1	155262	2934574	NZ_LT906614.1_rrninversion	155262	2934574	+
+NZ_LT906614.1	2934575	2961182	NZ_LT906614.1_rrninversion	128654	155261	-
+NZ_LT906614.1	1	155261	NZ_LT906614.1_rrninversion	2934575	128653	-
+NZ_LT906615.1	1	1072319	NZ_LT906615.1	1	1072319	+
