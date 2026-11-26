@@ -112,7 +112,7 @@ VX.truth <- read_per_sample("truth_vx_file")
 
 # DNA abundance
 
-```{r echo=FALSE, fig.height=7, fig.width=7, warning=FALSE}
+```{r echo=FALSE, fig.height=3.5, fig.width=7, warning=FALSE}
 p.abd <- ABUNDANCE |>
   filter(rep == 1) |>
 ggplot() +
@@ -129,7 +129,7 @@ True v(t) (black, dashed) and inferred v(t) ± 2 std. errors (one color per repl
 up to the replication period C inferred by VeloGP. The dotted vertical lines mark the true
 replication period.
 
-```{r echo=FALSE, fig.height=7, fig.width=7, warning=FALSE}
+```{r echo=FALSE, fig.height=3.5, fig.width=7, warning=FALSE}
 TMAX <- bind_rows(VT |> select(sample_idx, replicationtime),
                   VT.truth |> select(sample_idx, replicationtime)) |>
   group_by(sample_idx) |>
@@ -139,24 +139,24 @@ C.truth <- VT.truth |>
   distinct(sample_idx, case.label, origins.label, rep, replicationtime)
 
 p.vt <- ggplot() +
-  facet_grid(rows=vars(case.label), cols=vars(origins.label), axes="all_x") +
+  facet_grid(rows=vars(case.label), cols=vars(origins.label)) +
   geom_ribbon(data=VT |> filter(t <= replicationtime),
               aes(x=t/60, ymin=vt-2*vt_stderr, ymax=vt+2*vt_stderr,
-                  group=sample_idx, fill=factor(rep)),
-              alpha=0.15) +
+                  group=sample_idx),
+              fill="black", alpha=0.1) +
   geom_line(data=VT |> filter(t <= replicationtime),
-            aes(x=t/60, y=vt, group=sample_idx, color=factor(rep))) +
+            aes(x=t/60, y=vt, group=sample_idx)) +
   geom_line(data=VT.truth |>
               filter(rep == 1) |>
               left_join(TMAX, join_by(sample_idx)) |>
               filter(t <= tmax),
-            aes(x=t/60, y=vt, linetype="truth"), color="black") +
+            aes(x=t/60, y=vt), color="blue", linetype="dashed") +
   geom_vline(data=C.truth |> filter(rep == 1),
              aes(xintercept=replicationtime/60), color="grey", linetype="dotted") +
   coord_cartesian(ylim=c(250, 750)) +
   scale_linetype_manual(breaks=c("truth"), values=c("dashed")) +
-  labs(x="time [min]", y="v(t) [bp/s]", color="replicate", fill="replicate", linetype="")
-ggsave(paste0(PLOTS.DIR, "/velogp-simulation-vt.pdf"), p.vt, width=7, height=7)
+  labs(x="time [min]", y="v(t) [bp/s]", linetype="")
+ggsave(paste0(PLOTS.DIR, "/velogp-simulation-vt.pdf"), p.vt, width=7, height=3.5)
 p.vt
 ```
 
@@ -166,32 +166,21 @@ True delay (the additional time a replisome spends passing a site) vs. the infer
 `delay_s` of VeloGP. Sites at which the two replisomes meet (`passed` is false) are
 shown as open symbols.
 
-```{r echo=FALSE, fig.height=3, fig.width=4.5, warning=FALSE}
+```{r echo=FALSE, fig.height=2, fig.width=7, warning=FALSE}
 DELAYS <- VX.truth |>
   select(sample_idx, dataset, sample, norigins, case, rep, case.label, origins.label,
-         name, delay.truth=delay_s, delay_rel.truth=delay_rel, passed) |>
+         name, delay.truth=delay_s, delay_rel.truth=delay_rel) |>
   inner_join(VX |> select(sample_idx, name, delay.velogp=delay_s, delay_rel.velogp=delay_rel, p_block),
              join_by(sample_idx, name))
 
 p.delays <- DELAYS |>
 ggplot(aes(x=delay.truth, y=delay.velogp)) +
   geom_abline(slope=1, intercept=0, color="grey", linetype="dashed") +
-  geom_point(aes(color=case.label, shape=interaction(origins.label, passed, sep=", ")),
+  geom_point(aes(color=case.label, shape=origins.label),
              position=position_jitter(width=5, height=0, seed=1), size=1.2) +
-  scale_shape_manual(values=c(`one origin, TRUE`=16, `two origins, TRUE`=17,
-                              `one origin, FALSE`=1, `two origins, FALSE`=2)) +
-  labs(x="true delay [s]", y="inferred delay [s]", color="v(t)", shape="origins, passed")
-ggsave(paste0(PLOTS.DIR, "/velogp-simulation-delays.pdf"), p.delays, width=4.5, height=3)
+  scale_shape_manual(values=c(`one origin`=16, `two origins`=17)) +
+  labs(x="true delay [s]", y="inferred delay [s]", color="v(t)", shape="#origins")
+ggsave(paste0(PLOTS.DIR, "/velogp-simulation-delays.pdf"), p.delays, width=7, height=2)
 p.delays
 ```
 
-```{r echo=FALSE}
-DELAYS |>
-  group_by(origins.label, case.label) |>
-  summarise(n=n(),
-            cor=cor(delay.truth, delay.velogp),
-            rmse=sqrt(mean((delay.velogp - delay.truth)^2)),
-            bias=mean(delay.velogp - delay.truth),
-            .groups="drop") |>
-  knitr::kable(digits=3)
-```
