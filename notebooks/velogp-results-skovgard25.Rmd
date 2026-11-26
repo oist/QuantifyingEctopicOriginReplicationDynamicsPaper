@@ -290,14 +290,19 @@ p.vt <- VT |>
   filter(dataset=="Skovgaard2025", active.siblings > 0) |>
  ggplot() +
   facet_grid(cols=vars(strain), rows=vars(origins), scales="free", axes="all_y") +
-  geom_line(aes(x=t, y=vt/v0, color=medium, group=sample_idx)) +
   geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  geom_ribbon(aes(x=t, ymin=(vt-2*vt_stderr)/v0,
+                  ymax=(vt+2*vt_stderr)/v0, group=sample_idx,
+                  fill=medium),
+              alpha=0.1) +
+  geom_line(aes(x=t, y=vt/v0, color=medium, group=sample_idx)) +
   geom_point(
     data=VT.cycle.events.median |>
       filter(dataset=="Skovgaard2025"),
     aes(x=t, y=0.5, shape=event, color=medium), size=1.5) +
   scale_y_log10(limits=c(0.35, 2.3)) +
+  guides(fill=guide_none()) +
   labs(y=expression(v(t)/v[0]), x=expression("time post initiation "*(t)),
        color="", shape="") +
   scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),

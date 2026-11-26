@@ -284,9 +284,11 @@ p.vt <- VT |>
   filter(dataset=="Huang2023", active.siblings > 0) |>
  ggplot() +
   facet_grid(cols=vars(medium), rows=vars(strain), scales="free", axes="all_y") +
-  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
   geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  geom_ribbon(aes(x=t/doublingtime, ymin=(vt-2*vt_stderr)/v0, ymax=(vt+2*vt_stderr)/v0, group=sample_idx),
+              fill="black", alpha=0.1) +
+  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
   scale_y_log10(limits=c(0.35, 2.3)) +
   labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
   geom_point(
@@ -297,6 +299,7 @@ p.vt <- VT |>
                                       0 ~ "current gen.",
                                       1 ~ "next gen.")),
     aes(x=t/doublingtime, y=0.5, shape=event, color=generation), size=1.5) +
+  guides(fill=guide_none()) +
   scale_shape_manual(breaks=c("initiation", "2nd initiation", "1st merge", "termination"),
                      values=c(19, 1, 17, 15)) +
   scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),

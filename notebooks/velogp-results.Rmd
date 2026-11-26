@@ -544,13 +544,15 @@ p.vt.db22 <- VT |>
   filter(dataset=="DB_2022", active.siblings > 0) |>
  ggplot(aes(x=t/doublingtime, y=vt/v0)) +
   facet_wrap(vars(paste0(temperature, "°C")), scales="free", axes="all_y", ncol=5) +
+  geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
+  geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  geom_ribbon(aes(x=t/doublingtime, ymin=(vt-2*vt_stderr)/v0, ymax=(vt+2*vt_stderr)/v0, group=sample_idx),
+              fill="black", alpha=0.1) +
   geom_line(aes(group=sample_idx, color="VeloGP")) +
   geom_line(data=VT.bhat2022.harmonic,
             aes(x=t.r, y=vt.r, color="Bhat et al. 2022 / Pflug et al. 2024"),
             linewidth=0.75,
             inherit.aes=FALSE) +
-  geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
-  geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
   scale_y_log10(limits=c(0.50, 1.6), breaks=c(0.66, 1.0, 1.5)) +
   scale_color_manual(breaks=c("Bhat et al. 2022 / Pflug et al. 2024", "VeloGP"),
                      values=c("cornflowerblue", "black")) +
@@ -567,9 +569,11 @@ p.vt <- VT |>
   filter(dataset=="LB_2023", active.siblings > 0) |>
  ggplot() +
   facet_grid(cols=vars(paste0(temperature, "°C")), rows=vars(genotype), scales="free", axes="all_y") +
-  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
   geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  geom_ribbon(aes(x=t/doublingtime, ymin=(vt-2*vt_stderr)/v0, ymax=(vt+2*vt_stderr)/v0, group=sample_idx),
+              fill="black", alpha=0.1) +
+  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
   scale_y_log10(limits=c(0.35, 2.3)) +
   labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
   geom_point(
@@ -595,8 +599,10 @@ p.vt_m9 <- VT |>
   filter(dataset=="M9_2025", medium=="M9", active.siblings > 0) |>
  ggplot() +
   facet_wrap(vars(genotype), scales="free", axes="all_y") +
-  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  geom_ribbon(aes(x=t/doublingtime, ymin=(vt-2*vt_stderr)/v0, ymax=(vt+2*vt_stderr)/v0, group=sample_idx),
+              fill="black", alpha=0.1) +
+  geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
   scale_y_log10(limits=c(0.35, 2.3)) +
   labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
   geom_point(
@@ -625,8 +631,10 @@ p.vt_m9_9 <- VT |>
   mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P")) |>
  ggplot() +
   facet_grid(rows=vars(medium), cols=vars(genotype), scales="free", axes="all_y") +
-  geom_line(aes(x=t/60, y=vt/v0, group=sample_idx)) +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
+  geom_ribbon(aes(x=t, ymin=(vt-2*vt_stderr)/v0, ymax=(vt+2*vt_stderr)/v0, group=sample_idx),
+              fill="black", alpha=0.1) +
+  geom_line(aes(x=t, y=vt/v0, group=sample_idx)) +
   scale_y_log10(limits=c(0.35, 2.6)) +
   labs(y=expression(v(t)/v[0]), x=expression("time  "*(t)*" [min]"), color="", shape="") +
   geom_point(
