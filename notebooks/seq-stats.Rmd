@@ -1,0 +1,133 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+# Setup
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+library(tidyverse)
+library(ggpubr)
+library(ggh4x)
+library(patchwork)
+library(gtools)
+library(kableExtra)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_rect(fill="grey95"),
+    strip.text = element_text(size=8),
+    legend.position = "right",
+    legend.justification = "center",
+    legend.spacing = unit(0, "pt"),
+    legend.box.spacing = unit(2, "pt"),
+    legend.box.margin = margin(t=0, r=0, b=0, l=4, unit="pt"),
+    legend.margin = margin(0, 0, 0, 0, unit="pt"),
+    legend.key.height = unit(8, "pt"))
+)
+
+options(scipen=0)
+```
+
+# Samples
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+RESULTS.DIR <- "../data/results"
+META.DIR <- "../data/meta"
+
+# List of strain, temperature and replicate combinations we have data for
+SAMPLES <- bind_rows(
+    expand.grid(
+      dataset="M9_2025",
+      type="DNA",
+      medium=c("M9", "M9 CH", "M9 -P CH"),
+      strain=c("MG1655", "RCe504", "RCe567"),
+      temperature=c(37),
+      rep=c(1,2)),
+    expand.grid(
+      dataset="LB_2023",
+      type=c("DNA", "RNA"),
+      medium="LB",
+      strain=c("MG1655", "RCe504", "RCe567", "JD1181", "JD1203"),
+      temperature=c(17, 37),
+      rep=c(1,2,3))
+  )|>
+  mutate(
+    sample_idx=1:n(),
+    origin=as.factor(STRAIN.ORIGINS[as.character(strain)]),
+    genotype=relevel(as.factor(STRAIN.GENOTYPE[as.character(strain)]), ref="WT")) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
+    pattern <- if (group$dataset[1] == "DB_2022")
+      paste0(group$temperature, "-", group$rep, "_S[0-9]+")
+    else if (group$dataset[1] == "LB_2023")
+      paste0("T", group$temperature, "_", group$type, "_", group$strain, "_R", group$rep, "_Exp_[^.]*")
+    else if (group$dataset[1] == "M9_2025")
+      paste0("[^.]*_",
+             recode_values(group$medium, "M9" ~ "M9T_BE", "M9 CH" ~ "M9M_CE", "M9 -P CH" ~ "M9P_CE"), "_",
+             toupper(group$strain), "_R", group$rep, "_[^.]*")
+    else error("Unknown dataset ", group$dataset[1])
+    files <- list.files(path=dataset.dir, pattern=paste0(pattern, ".*"),
+                        include.dirs=FALSE, full.names=FALSE)
+    sample <- if (length(files) > 0) {
+      m <- regexpr(pattern, files)
+      s <- unique(substr(files, m, attr(m, "match.length")))
+      print(s)
+      if (length(s) == 1) s[1] else NA
+    } else NA
+    stats_file <- paste0(dataset.dir, "/", sample, ".stats")
+    group |> mutate(
+      sample=sample,
+      stats_file=if (file.exists(stats_file)) stats_file else NA
+    )
+  })
+```
+
+## Load data
+
+```{r include=FALSE}
+STATS <- SAMPLES |>
+  filter(!is.na(stats_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$stats_file, show_col_types = FALSE,
+                       col_names=c("stat", "value")))
+  }) |>
+  group_by(sample_idx)
+```
+
+# Sequencing statistics
+
+Table lists library sizes in million reads and the percentage of mapped pairs
+
+```{r}
+STATS |>
+  filter(dataset %in% c("LB_2023", "M9_2025")) |>
+  group_by(type, medium, temperature, genotype) |>
+  summarise(library.mean=mean(value[stat=="total_reads"]/2e6),
+         library.sd=sd(value[stat=="total_reads"]/2e6),
+         valid.mean=mean(value[stat=="properly_paired_reads"]/value[stat=="total_reads"]),
+         valid.sd=sd(value[stat=="properly_paired_reads"]/value[stat=="total_reads"]),
+         insert=mean(value[stat=="insert_size"]),
+         insert.sd=mean(value[stat=="insert_size"]),
+         .groups = "drop") |>
+  mutate(stat=paste0(
+    signif(library.mean, 2),
+    if_else(!is.na(library.sd), paste0(" $\\pm$ ", signif(library.sd, 1)), ""),
+    " (", signif(100*valid.mean, 2), "\\%)"
+  )) |>
+  select(type, medium, temperature, genotype, stat) |>
+  pivot_wider(names_from=genotype,
+              values_from=stat) |>
+  knitr::kable(escape=FALSE)
+```
+
