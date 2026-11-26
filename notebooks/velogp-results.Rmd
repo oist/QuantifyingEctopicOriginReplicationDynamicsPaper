@@ -148,7 +148,8 @@ SAMPLES <- bind_rows(
                 join_by(sample))
   }) |>
   ungroup() |>
-  mutate(doublingtime = log(2) * 3600 / growthrate)
+  mutate(doublingtime = log(2) * 3600 / growthrate) |>
+  filter(!((dataset=="M9_2025") & (medium=="M9 -P CH") & (genotype == "+oriZ") & (rep==2)))
 
 VELOGP <- "m1-0.2"
 ```
@@ -451,9 +452,9 @@ TIMING |>
             C.mu=mean(C)/60, C.sd=sd(C)/60,
             Cr.mu=mean(Cr), Cr.sd=sd(Cr),
             dT.mu=mean(`T` - T.wt)/60, dT.sd=sd(`T` - T.wt)/60,
-            dT.p=t.test(`T`, T.wt, paired=TRUE)$p.value,
+            dT.p=tryCatch(t.test(`T`, T.wt, paired=TRUE)$p.value, error=function(e) NA),
             dC.mu=T.mu*mean(Cr - Cr.wt), dC.sd=T.mu*sd(Cr - Cr.wt),
-            dC.p=t.test(Cr, Cr.wt, paired=TRUE)$p.value,
+            dC.p=tryCatch(t.test(Cr, Cr.wt, paired=TRUE)$p.value, error=function(e) NA),
             v0.mu=mean(v0), v0.sd=sd(v0),
             dI.mu=mean(dI)/60, dI.sd=sd(dI)/60,
             .groups = "drop") |>
@@ -463,20 +464,25 @@ TIMING |>
           `$T$ [min]`=if_else(genotype=="WT",
                             paste0("$", signif(`T.mu`, 3), " \\pm ", signif(`T.sd`, 2), "$"),
                             paste0("$\\text{WT}", sprintf("%+.2g", `dT.mu`),
-                                   " \\pm ", signif(`dT.sd`, 2), "$",
-                                   if_else(dT.p <= 0.1, paste0(" (", stars.pval(dT.p), ")"), ""))
+                                   if_else(!is.na(dT.sd), paste0(" \\pm ", signif(`dT.sd`, 2)), ""), "$",
+                                   if_else(!is.na(dT.p) & (dT.p <= 0.1), paste0(" (", stars.pval(dT.p), ")"), ""))
                             ),
           `$C$ [min]`=if_else(genotype=="WT",
                             paste0("$", signif(C.mu, 3), " \\pm ", signif(C.sd, 2), "$"),
                             paste0("$\\text{WT}", sprintf("%+.2g", dC.mu),
-                                   " \\pm ", signif(dC.sd, 2), "$",
-                                   if_else(dC.p <= 0.1, paste0(" (", stars.pval(dC.p), ")"), ""))
+                                   if_else(!is.na(dC.sd), paste0(" \\pm ", signif(dC.sd, 2)), ""), "$",
+                                   if_else(!is.na(dC.p) & (dC.p <= 0.1),
+                                           paste0(" (", stars.pval(dC.p), ")"), ""))
                             ),
-          `$C/T$`=paste0("$", signif(Cr.mu, 2), " \\pm ", signif(Cr.sd, 1), "$"),
-          `$v_0$`=paste0("$", signif(v0.mu, 3), " \\pm ", signif(v0.sd, 2), "$"),
+          `$C/T$`=paste0("$", signif(Cr.mu, 2),
+                         if_else(!is.na(Cr.sd), paste0(" \\pm ", signif(Cr.sd, 1)), ""), "$"),
+          `$v_0$`=paste0("$", signif(v0.mu, 3),
+                         if_else(!is.na(v0.sd), paste0(" \\pm ", signif(v0.sd, 2)), ""), "$"),
           `$\\Delta I$ [min]`=if_else(is.na(dI.mu), "",
-                                      paste0("$", signif(dI.mu, 2), " \\pm ",
-                                             signif(dI.sd, 1), "$"))) |>
+                                      paste0("$", signif(dI.mu, 2),
+                                             if_else(!is.na(dI.sd), paste0(" \\pm ",
+                                                                           signif(dI.sd, 1)), ""),
+                                             "$"))) |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex", linesep = "") |>
   cat(file="../tables/velogp-m9-p.tex")
 ```
@@ -632,13 +638,13 @@ p.vt_m9_9 <- VT |>
  ggplot() +
   facet_grid(rows=vars(medium), cols=vars(genotype), scales="free", axes="all_y") +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
-  geom_ribbon(aes(x=t, ymin=(vt-2*vt_stderr)/v0, ymax=(vt+2*vt_stderr)/v0, group=sample_idx),
+  geom_ribbon(aes(x=t/60, ymin=(vt-2*vt_stderr)/v0, ymax=(vt+2*vt_stderr)/v0, group=sample_idx),
               fill="black", alpha=0.1) +
-  geom_line(aes(x=t, y=vt/v0, group=sample_idx)) +
+  geom_line(aes(x=t/60, y=vt/v0, group=sample_idx)) +
   scale_y_log10(limits=c(0.35, 2.6)) +
   labs(y=expression(v(t)/v[0]), x=expression("time  "*(t)*" [min]"), color="", shape="") +
   geom_point(
-    data=VT.cycle.events |>
+    data=VT.cycle.events.median |>
     filter(dataset=="M9_2025", medium %in% c("M9 CH", "M9 -P CH"), active.siblings > 0) |>
     mutate(medium=recode_values(medium, "M9 CH" ~ "M9", "M9 -P CH" ~"M9 -P"),
            genotype=factor(genotype, levels=c("+oriZ", "+oriZ -tus", "WT")),
