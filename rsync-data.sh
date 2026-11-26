@@ -33,7 +33,6 @@ rsync \
 	--include="*.velomix*.vt.gz" \
 	--include="*.velomix*.vx.gz" \
 	--include="*.velomix*.p.gz" \
-	--include="*.velomix*.pkl" \
 	--include="*.velomix*.log" \
 	--include="*.genecounts.*" \
 	--exclude="*" \
