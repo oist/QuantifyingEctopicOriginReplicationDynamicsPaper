@@ -1,14 +1,14 @@
 project: EctopicOrigin
-dataset: Huage2023
+dataset: Huang2023
 base_dir: /bucket/PigolottiU/florian-pflug
 tmp_base_dir: /flash/PigolottiU/florian-pflug/tmp/
 windowsize: 1000
 fastq_dir: '{project_dir}/fastq/{dataset}'
 meta_dir: '{project_dir}/meta/{dataset}'
 out_dir: '{project_dir}/results/{dataset}'
-origin_file: "{project_dir}/meta/origins.vibrio.bed"
-refseq: GCF_900205735.1
-origins: oriC,ori2
+refseq_dir: "{project_dir}/meta"
+refseq: GCF_900205735.1_rrninversion
+origins: origin_of_replication
 velogp_seed: 42
 velogp_perturbation_min: 0.001
 velogp_vx_types: rRNA
@@ -32,18 +32,20 @@ use:
   - mfa_pipeline
 targets:
   genome:
-    - target_label: '{refseq}'
-      log_file: '{refseq_dir}/{target_label}.{step}{log_label}.log'
-      steps: [ genome_download, genome_index ]
-    # MCH1 has a single chromosome formed by fusing chrI and chrII, so it cannot
-    # be mapped against the two-chromosome N16961 reference. The fused genome is
-    # reconstructed in silico from GCF_900205735.1 by build-mch1-genome.py and
-    # kept in meta/, hence it is indexed but not downloaded.
-    - target_label: '{refseq}'
-      refseq: GCF_900205735.1_MCH1
-      refseq_dir: "{project_dir}/meta"
+    override:
+      target_label: '{refseq}'
       log_file: '{refseq_dir}/{target_label}.{step}{log_label}.log'
       steps: [ genome_index ]
+    targets:
+      # The "WT" strain used for Huang, 2023 has an inversion not present in the
+      # reference GCF_900205735.1, and neither in other public references for this
+      # strain. See notebooks/vibrio_rrninversion.ipynb.
+      - refseq: GCF_900205735.1_rrninversion
+      # MCH1 has a single chromosome formed by fusing chrI and chrII, so it cannot
+      # be mapped against the two-chromosome N16961 reference. The fused genome is
+      # reconstructed in silico from GCF_900205735.1 by build-mch1-genome.py and
+      # kept in meta/, hence it is indexed but not downloaded.
+      - refseq: GCF_900205735.1_MCH1
   stationary:
     override:
       steps: [ fastq, map, mapstats, mappability ]
@@ -70,7 +72,6 @@ targets:
     mch1:
       override:
         refseq: GCF_900205735.1_MCH1
-        refseq_dir: "{project_dir}/meta"
       targets:
         - sample: Vc_MCH1_LB_Stat_1
           sraproject: PRJNA919081
@@ -120,8 +121,6 @@ targets:
     mch1:
       override:
         refseq: GCF_900205735.1_MCH1
-        refseq_dir: "{project_dir}/meta"
-        origins: origin_of_replication
       targets:
         - sample: Vc_MCH1_LB_Exp_1
           sraproject: PRJNA919081
