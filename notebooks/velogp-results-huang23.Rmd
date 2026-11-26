@@ -63,7 +63,7 @@ STRAIN.COLORS <- c(
 # List of strain, temperature and replicate combinations we have data for
 SAMPLES <- bind_rows(
     expand.grid(
-      dataset="Wiggins2023",
+      dataset="Huang2023",
       medium=c("M9", "LB"),
       strain=c("WT", "MCH1"),
       rep=c(1,2,3),
@@ -74,7 +74,7 @@ SAMPLES <- bind_rows(
   group_by(sample_idx) |>
   group_modify(function (group, key) {
     dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
-    pattern <- if (group$dataset[1] == "Wiggins2023")
+    pattern <- if (group$dataset[1] == "Huang2023")
       paste0("Vc_", group$strain[1], "_", group$medium[1], "_Exp_", group$rep[1])
     else error("Unknown dataset ", group$dataset[1])
     files <- list.files(path=dataset.dir, pattern=paste0(pattern, ".*"),
@@ -177,7 +177,7 @@ CHR_OFFSETS <- c(
 )
 
 p.abd <- ABUNDANCE |>
-  filter(dataset=="Wiggins2023") |>
+  filter(dataset=="Huang2023") |>
   mutate(pos.mapped = CHR_OFFSETS[as.character(chr)] + pos) |>
 ggplot() +
   facet_wrap(vars(strain)) +
@@ -195,7 +195,7 @@ ggplot() +
         legend.spacing = unit(0, "pt"),
         legend.key.spacing.y = unit(0, "pt"),
         legend.key.height = unit(10, "pt"))
-ggsave("../plots/wiggins23/velogp-wiggins23-abd.pdf", p.abd, width=7, height=2)
+ggsave("../plots/huang23/velogp-huang23-abd.pdf", p.abd, width=7, height=2)
 p.abd
 ```
 
@@ -218,7 +218,7 @@ TIMING <- VT |>
 
 ```{r}
 TIMING |>
-  filter(dataset=="Wiggins2023") |>
+  filter(dataset=="Huang2023") |>
   group_by(medium, strain, dataset) |>
   summarise(`T.mu`=mean(`T`)/60, `T.sd`=sd(`T`)/60,
             C.mu=mean(C)/60, C.sd=sd(C)/60,
@@ -249,7 +249,7 @@ TIMING |>
                                              "$"))
   ) |>
   knitr::kable(booktabs = TRUE, escape=FALSE, format="latex") |>
-  cat(file="../tables/wiggins23/velogp-wiggins23.tex")
+  cat(file="../tables/huang23/velogp-huang23.tex")
 ```
 
 # Replisome velocity
@@ -281,7 +281,7 @@ VT.cycle.events.median <- VT.cycle.events |>
 
 ```{r echo=FALSE, fig.height=2.5, fig.width=7}
 p.vt <- VT |>
-  filter(dataset=="Wiggins2023", active.siblings > 0) |>
+  filter(dataset=="Huang2023", active.siblings > 0) |>
  ggplot() +
   facet_grid(cols=vars(medium), rows=vars(strain), scales="free", axes="all_y") +
   geom_line(aes(x=t/doublingtime, y=vt/v0, group=sample_idx)) +
@@ -291,7 +291,7 @@ p.vt <- VT |>
   labs(y=expression(v(t)/v[0]), x=expression("time rel. to doubling time "*(t/`T`)), color="", shape="") +
   geom_point(
     data=VT.cycle.events.median |>
-      filter(dataset=="Wiggins2023") |>
+      filter(dataset=="Huang2023") |>
       mutate(generation=recode_values(generation,
                                       -1 ~ "previous gen.",
                                       0 ~ "current gen.",
@@ -301,7 +301,7 @@ p.vt <- VT |>
                      values=c(19, 1, 17, 15)) +
   scale_color_manual(breaks=c("previous gen.", "current gen.", "next gen."),
                      values=c('red4', 'olivedrab', 'cornflowerblue'))
-ggsave("../plots/wiggins23/velogp-wiggins23-vt.pdf", p.vt, width=7, height=2.5)
+ggsave("../plots/huang23/velogp-huang23-vt.pdf", p.vt, width=7, height=2.5)
 p.vt
 ```
 
