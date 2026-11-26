@@ -36,18 +36,6 @@ theme_set(
 options(scipen=0)
 ```
 
-# Annotations
-
-```{r include=FALSE}
-ANNOTATIONS <- read_tsv("../data/meta/origins.vibrio.bed", show_col_types=FALSE,
-                        col_names = c("chr", "begin", "end", "label", "score", "strand"))
-```
-
-```{r echo=FALSE}
-ANNOTATIONS |>
-  knitr::kable()
-```
-
 # Samples
 
 ```{r message=FALSE, warning=FALSE, include=FALSE}
@@ -133,7 +121,8 @@ ABUNDANCE.full <- SAMPLES |>
   mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs))
 
 ABUNDANCE <- ABUNDANCE.full |>
-  filter(velogp==VELOGP)
+  filter(velogp==VELOGP,
+         medium=="LB")
 ```
 
 ```{r include=FALSE}
@@ -162,7 +151,8 @@ VT.full <- SAMPLES |>
   ungroup()
 
 VT <- VT.full |>
-  filter(velogp == VELOGP)
+  filter(velogp == VELOGP,
+         medium=="LB")
 ```
 
 # DNA abundance
@@ -171,13 +161,13 @@ VT <- VT.full |>
 
 ```{r echo=FALSE, fig.height=2, fig.width=7, warning=FALSE}
 CHR_OFFSETS <- c(
-  `NZ_LT906614.1`=0,
+  `NZ_LT906614.1_rrninversion`=0,
   `NZ_LT906615.1`=3e6,
   `NZ_LT906614.1_MCH1`=0
 )
 
 p.abd <- ABUNDANCE |>
-  filter(dataset=="Huang2023") |>
+  filter(dataset=="Huang2023", rep==3) |>
   mutate(pos.mapped = CHR_OFFSETS[as.character(chr)] + pos) |>
 ggplot() +
   facet_wrap(vars(strain)) +
@@ -283,7 +273,7 @@ VT.cycle.events.median <- VT.cycle.events |>
 p.vt <- VT |>
   filter(dataset=="Huang2023", active.siblings > 0) |>
  ggplot() +
-  facet_grid(cols=vars(medium), rows=vars(strain), scales="free", axes="all_y") +
+  facet_grid(rows=vars(strain), scales="free", axes="all_y") +
   geom_vline(xintercept=1.0, color="grey", linetype="dashed") +
   geom_hline(yintercept=1.0, color="grey", linetype="dashed") +
   geom_ribbon(aes(x=t/doublingtime, ymin=(vt-2*vt_stderr)/v0, ymax=(vt+2*vt_stderr)/v0, group=sample_idx),
