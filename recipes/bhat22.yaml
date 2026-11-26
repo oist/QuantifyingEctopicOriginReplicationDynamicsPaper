@@ -1,0 +1,90 @@
+project: Bhat
+base_dir: /bucket/PigolottiU/florian-pflug
+project_dir: /bucket/PigolottiU/florian-pflug/Deepak
+tmp_base_dir: /flash/PigolottiU/florian-pflug/tmp/
+#genome_file: /home/f/florian-pflug/Versioned/OIST/replication/data/EColi-K12-MG1655.fna
+#genome_index_prefix: /home/f/florian-pflug/Versioned/OIST/replication/data/EColi-K12-MG1655.fna
+windowsize: 1000
+read1_file: '{fastq_dir}/{sample}_L002_R1_001.fastq.gz'
+read2_file: '{fastq_dir}/{sample}_L002_R2_001.fastq.gz'
+origin_file: "{project_dir}/meta/origins.bed"
+refseq: GCA_000005845.2
+origins: oriC
+velogp_seed: 42
+velogp_perturbation_min: 0.001
+velogp_vx_types: rRNA
+velogp_vx_names: terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ
+velogp_delayscale: 0.01
+velogp_vt_cov: m1
+velogp_vt_timescale: 0.2
+velogp_vt_magnitude: 0.25
+velogp_suffix: '.{velogp_vt_cov}-{velogp_vt_timescale}'
+velogp_errormodel: true
+velogp_extra_args: ""
+use:
+  - refseq_pipeline
+  - mfa_pipeline
+targets:
+  genome:
+    - target_label: '{refseq}'
+      log_file: '{refseq_dir}/{target_label}.{step}{log_label}.log'
+      steps: [ genome_download, genome_index ]
+  stationary:
+    override:
+      steps: [ map, mapstats, mappability ] 
+    targets:
+      - sample: 17-stat-1_S18
+        fastq_dir: '{project_dir}/T17-Stationary'
+      - sample: 27-stat-1_S17
+        fastq_dir: '{project_dir}/T27-Stationary'
+      - sample: 37-stat-1_S16
+        fastq_dir: '{project_dir}/T37-Stationary'
+  exponential:
+    override:
+      steps: [ map, mapstats, mappability, abundance, velogp ] 
+    targets:
+      - sample: 17-1_S13
+        fastq_dir: '{project_dir}/T17-1'
+        reference: 17-stat-1_S18
+      - sample: 17-2_S14
+        fastq_dir: '{project_dir}/T17-2'
+        reference: 17-stat-1_S18
+      - sample: 17-3_S15
+        fastq_dir: '{project_dir}/T17-3'
+        reference: 17-stat-1_S18
+      - sample: 22-1_S10
+        fastq_dir: '{project_dir}/T22-1'
+        reference: 17-stat-1_S18
+      - sample: 22-2_S11
+        fastq_dir: '{project_dir}/T22-2'
+        reference: 17-stat-1_S18
+      - sample: 22-3_S12
+        fastq_dir: '{project_dir}/T22-3'
+        reference: 17-stat-1_S18
+      - sample: 27-1_S7
+        fastq_dir: '{project_dir}/T27-1'
+        reference: 27-stat-1_S17
+      - sample: 27-2_S8
+        fastq_dir: '{project_dir}/T27-2'
+        reference: 27-stat-1_S17
+      - sample: 27-3_S9
+        fastq_dir: '{project_dir}/T27-3'
+        reference: 27-stat-1_S17
+      - sample: 32-1_S4
+        fastq_dir: '{project_dir}/T32-1'
+        reference: 27-stat-1_S17
+      - sample: 32-2_S5
+        fastq_dir: '{project_dir}/T32-2'
+        reference: 27-stat-1_S17
+      - sample: 32-3_S6
+        fastq_dir: '{project_dir}/T32-3'
+        reference: 27-stat-1_S17
+      - sample: 37-1_S1
+        fastq_dir: '{project_dir}/T37-1'
+        reference: 37-stat-1_S16
+      - sample: 37-2_S2
+        fastq_dir: '{project_dir}/T37-2'
+        reference: 37-stat-1_S16
+      - sample: 37-3_S3
+        fastq_dir: '{project_dir}/T37-3'
+        reference: 37-stat-1_S16

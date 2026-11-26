@@ -1,0 +1,118 @@
+project: EctopicOrigin
+dataset: Skovgaard2025
+base_dir: /bucket/PigolottiU/florian-pflug
+tmp_base_dir: /flash/PigolottiU/florian-pflug/tmp/
+windowsize: 1000
+fastq_dir: '{project_dir}/fastq/{dataset}'
+meta_dir: '{project_dir}/meta/{dataset}'
+out_dir: '{project_dir}/results/{dataset}'
+origin_file: "{project_dir}/meta/origins.bed"
+refseq: GCA_000005845.2
+origins: oriC
+velogp_seed: 42
+velogp_perturbation_min: 0.001
+velogp_vx_types: rRNA
+velogp_vx_names: terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ
+velogp_delayscale: 0.01
+velogp_vt_cov: m1
+velogp_vt_timescale: 0.2
+velogp_vt_magnitude: 0.25
+velogp_suffix: '.{velogp_vt_cov}-{velogp_vt_timescale}'
+velogp_errormodel: true
+velogp_extra_args: ""
+steps:
+  - fastq
+  - map
+  - mapstats
+  - mappability
+  - abundance
+  - velogp
+use:
+  - mfa_no_reference
+  - sra_pipeline2
+  - refseq_pipeline
+  - mfa_pipeline
+targets:
+  genome:
+    - target_label: '{refseq}'
+      log_file: '{refseq_dir}/{target_label}.{step}{log_label}.log'
+      steps: [ genome_download, genome_index ]
+  # All samples are exponential phase (OD450 ~0.2); the dataset contains no
+  # stationary samples, so no reference is set.
+  exponential:
+    override:
+      steps: [ fastq, map, mapstats, mappability, abundance, velogp ]
+    oriC:
+      override:
+        steps: [ fastq, map, mapstats, mappability, abundance, velogp ]
+      targets:
+        - sample:     Glucose_oriC_wt_wt_1  # S1, MG1655
+          sraproject: PRJEB86591
+          accession:  ERR14720522
+        - sample:     Glucose_oriC_wt_nrdRkan_1  # S3, RUC1660
+          sraproject: PRJEB86591
+          accession:  ERR14720524
+        - sample:     Fructose_oriC_wt_wt_1  # S5, MG1655
+          sraproject: PRJEB86591
+          accession:  ERR14720526
+        - sample:     Glycerol_oriC_wt_wt_1  # S7, MG1655
+          sraproject: PRJEB86591
+          accession:  ERR14720528
+        - sample:     Glycerol_oriC_wt_nrdRkan_1  # S9, RUC1660
+          sraproject: PRJEB86591
+          accession:  ERR14720530
+        - sample:     Glycerol_oriC_wt_wt_2  # S11, MG1655
+          sraproject: PRJEB86591
+          accession:  ERR14720532
+        - sample:     Glycerol_oriC_dnaA1112_wt_1  # S12, RUC1662
+          sraproject: PRJEB86591
+          accession:  ERR14720533
+        - sample:     Glucose_oriC_wt_wt_2  # S15, MG1655
+          sraproject: PRJEB86591
+          accession:  ERR14720536
+        - sample:     Glucose_oriC_dnaA1112_wt_1  # S16, RUC1662
+          sraproject: PRJEB86591
+          accession:  ERR14720537
+        - sample:     GlucoseUracil_oriC_wt_wt_1  # S19, MG1655
+          sraproject: PRJEB86591
+          accession:  ERR14720540
+        - sample:     GlucoseUracil_oriC_dnaA1112_wt_1  # S20, RUC1662
+          sraproject: PRJEB86591
+          accession:  ERR14720541
+    oriX:
+      override:
+        origins: oriC,oriX
+      targets:
+        - sample:     Glucose_oriCX_wt_wt_1  # S2, RUC1652
+          sraproject: PRJEB86591
+          accession:  ERR14720523
+        - sample:     Glucose_oriCX_wt_nrdRkan_1  # S4, RUC1661
+          sraproject: PRJEB86591
+          accession:  ERR14720525
+        - sample:     Fructose_oriCX_wt_wt_1  # S6, RUC1652
+          sraproject: PRJEB86591
+          accession:  ERR14720527
+        - sample:     Glycerol_oriCX_wt_wt_1  # S8, RUC1652
+          sraproject: PRJEB86591
+          accession:  ERR14720529
+        - sample:     Glycerol_oriCX_wt_nrdRkan_1  # S10, RUC1661
+          sraproject: PRJEB86591
+          accession:  ERR14720531
+        - sample:     Glycerol_oriCX_wt_wt_2  # S13, RUC1652
+          sraproject: PRJEB86591
+          accession:  ERR14720534
+        - sample:     Glycerol_oriCX_dnaA1112_wt_1  # S14, RUC1665
+          sraproject: PRJEB86591
+          accession:  ERR14720535
+        - sample:     Glucose_oriCX_wt_wt_2  # S17, RUC1652
+          sraproject: PRJEB86591
+          accession:  ERR14720538
+        - sample:     Glucose_oriCX_dnaA1112_wt_1  # S18, RUC1665
+          sraproject: PRJEB86591
+          accession:  ERR14720539
+        - sample:     GlucoseUracil_oriCX_wt_wt_1  # S21, RUC1652
+          sraproject: PRJEB86591
+          accession:  ERR14720542
+        - sample:     GlucoseUracil_oriCX_dnaA1112_wt_1  # S22, RUC1665
+          sraproject: PRJEB86591
+          accession:  ERR14720543

@@ -1,0 +1,149 @@
+project: EctopicOrigin
+dataset: Huage2023
+base_dir: /bucket/PigolottiU/florian-pflug
+tmp_base_dir: /flash/PigolottiU/florian-pflug/tmp/
+windowsize: 1000
+fastq_dir: '{project_dir}/fastq/{dataset}'
+meta_dir: '{project_dir}/meta/{dataset}'
+out_dir: '{project_dir}/results/{dataset}'
+origin_file: "{project_dir}/meta/origins.vibrio.bed"
+refseq: GCF_900205735.1
+origins: oriC,ori2
+velogp_seed: 42
+velogp_perturbation_min: 0.001
+velogp_vx_types: rRNA
+velogp_delayscale: 0.01
+velogp_vt_cov: m1
+velogp_vt_timescale: 0.2
+velogp_vt_magnitude: 0.25
+velogp_suffix: '.{velogp_vt_cov}-{velogp_vt_timescale}'
+velogp_errormodel: true
+velogp_extra_args: ""
+steps:
+  - fastq
+  - map
+  - mapstats
+  - mappability
+  - abundance
+  - velogp
+use:
+  - sra_pipeline2
+  - refseq_pipeline
+  - mfa_pipeline
+targets:
+  genome:
+    - target_label: '{refseq}'
+      log_file: '{refseq_dir}/{target_label}.{step}{log_label}.log'
+      steps: [ genome_download, genome_index ]
+    # MCH1 has a single chromosome formed by fusing chrI and chrII, so it cannot
+    # be mapped against the two-chromosome N16961 reference. The fused genome is
+    # reconstructed in silico from GCF_900205735.1 by build-mch1-genome.py and
+    # kept in meta/, hence it is indexed but not downloaded.
+    - target_label: '{refseq}'
+      refseq: GCF_900205735.1_MCH1
+      refseq_dir: "{project_dir}/meta"
+      log_file: '{refseq_dir}/{target_label}.{step}{log_label}.log'
+      steps: [ genome_index ]
+  stationary:
+    override:
+      steps: [ fastq, map, mapstats, mappability ]
+    wt:
+      targets:
+        - sample: Vc_WT_LB_Stat_1
+          sraproject: PRJNA919081
+          accession: SRR23003328
+        - sample: Vc_WT_LB_Stat_2
+          sraproject: PRJNA919081
+          accession: SRR23003327
+        - sample: Vc_WT_LB_Stat_3
+          sraproject: PRJNA919081
+          accession: SRR23003316
+        - sample: Vc_WT_M9_Stat_1
+          sraproject: PRJNA919081
+          accession: SRR23003308
+        - sample: Vc_WT_M9_Stat_2
+          sraproject: PRJNA919081
+          accession: SRR23003307
+        - sample: Vc_WT_M9_Stat_3
+          sraproject: PRJNA919081
+          accession: SRR23003306
+    mch1:
+      override:
+        refseq: GCF_900205735.1_MCH1
+        refseq_dir: "{project_dir}/meta"
+      targets:
+        - sample: Vc_MCH1_LB_Stat_1
+          sraproject: PRJNA919081
+          accession: SRR23003311
+        - sample: Vc_MCH1_LB_Stat_2
+          sraproject: PRJNA919081
+          accession: SRR23003310
+        - sample: Vc_MCH1_LB_Stat_3
+          sraproject: PRJNA919081
+          accession: SRR23003309
+        - sample: Vc_MCH1_M9_Stat_1
+          sraproject: PRJNA919081
+          accession: SRR23003305
+        - sample: Vc_MCH1_M9_Stat_2
+          sraproject: PRJNA919081
+          accession: SRR23003326
+        - sample: Vc_MCH1_M9_Stat_3
+          sraproject: PRJNA919081
+          accession: SRR23003325
+  exponential:
+    wt:
+      targets:
+        - sample: Vc_WT_LB_Exp_1
+          sraproject: PRJNA919081
+          accession: SRR23003324
+          reference: Vc_WT_LB_Stat_1
+        - sample: Vc_WT_LB_Exp_2
+          sraproject: PRJNA919081
+          accession: SRR23003323
+          reference: Vc_WT_LB_Stat_2
+        - sample: Vc_WT_LB_Exp_3
+          sraproject: PRJNA919081
+          accession: SRR23003322
+          reference: Vc_WT_LB_Stat_3
+        - sample: Vc_WT_M9_Exp_1
+          sraproject: PRJNA919081
+          accession: SRR23003318
+          reference: Vc_WT_M9_Stat_1
+        - sample: Vc_WT_M9_Exp_2
+          sraproject: PRJNA919081
+          accession: SRR23003317
+          reference: Vc_WT_M9_Stat_2
+        - sample: Vc_WT_M9_Exp_3
+          sraproject: PRJNA919081
+          accession: SRR23003315
+          reference: Vc_WT_M9_Stat_3
+    mch1:
+      override:
+        refseq: GCF_900205735.1_MCH1
+        refseq_dir: "{project_dir}/meta"
+        origins: origin_of_replication
+      targets:
+        - sample: Vc_MCH1_LB_Exp_1
+          sraproject: PRJNA919081
+          accession: SRR23003321
+          reference: Vc_MCH1_LB_Stat_1
+        - sample: Vc_MCH1_LB_Exp_2
+          sraproject: PRJNA919081
+          accession: SRR23003320
+          reference: Vc_MCH1_LB_Stat_2
+        - sample: Vc_MCH1_LB_Exp_3
+          sraproject: PRJNA919081
+          accession: SRR23003319
+          reference: Vc_MCH1_LB_Stat_3
+        - sample: Vc_MCH1_M9_Exp_1
+          sraproject: PRJNA919081
+          accession: SRR23003314
+          reference: Vc_MCH1_M9_Stat_1
+        - sample: Vc_MCH1_M9_Exp_2
+          sraproject: PRJNA919081
+          accession: SRR23003313
+          reference: Vc_MCH1_M9_Stat_2
+        - sample: Vc_MCH1_M9_Exp_3
+          sraproject: PRJNA919081
+          accession: SRR23003312
+          reference: Vc_MCH1_M9_Stat_3
