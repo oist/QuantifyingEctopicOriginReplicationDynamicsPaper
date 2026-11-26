@@ -9,6 +9,12 @@ out_dir: '{project_dir}/results/{dataset}'
 refseq_dir: "{project_dir}/meta"
 refseq: GCF_900205735.1_rrninversion
 origins: origin_of_replication
+# The low-GC chrII superintegron is covered much less in the stationary than in
+# the exponential libraries (library GC bias), which inflates the exp/stat ratio
+# there. Exclude it like a non-mappable region. biased.bed lists it in both the
+# WT (NZ_LT906615.1) and the MCH1 (NZ_LT906614.1_MCH1) coordinates.
+regions_file: '{meta_dir}/biased.bed'
+exclude_regions: superintegron
 velogp_seed: 42
 velogp_perturbation_min: 0.001
 velogp_vx_types: rRNA
