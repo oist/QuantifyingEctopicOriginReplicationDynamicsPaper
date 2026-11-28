@@ -1,0 +1,379 @@
+---
+title: "Fitted vs. observed abundance approaching the first ter site after the ectopic origins"
+output: html_notebook
+---
+
+Observed and fitted (velogp) DNA abundances in the 200 kb right before the first
+ter site that forks from oriX and oriZ reach, oriented so that replication proceeds
+from left to right and the ter site sits at the right-hand edge.
+
+# Setup
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+library(tidyverse)
+library(ggpubr)
+library(patchwork)
+library(ggh4x)
+
+theme_set(
+  theme_pubclean(base_size=8) +
+  theme(
+    panel.background = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_blank(),
+    axis.text = element_text(size=8, color="black"),
+    axis.line.x = element_line(),
+    axis.line.y = element_line(),
+    strip.background = element_rect(fill="grey95"),
+    strip.text = element_text(size=8),
+    legend.position = "right",
+    legend.justification = "center",
+    legend.spacing = unit(0, "pt"),
+    legend.box.spacing = unit(2, "pt"),
+    legend.box.margin = margin(t=0, r=0, b=0, l=4, unit="pt"),
+    legend.margin = margin(0, 0, 0, 0, unit="pt"),
+    legend.key.height = unit(8, "pt"))
+)
+
+options(scipen=0)
+```
+
+# Annotations
+
+```{r include=FALSE}
+ANNOTATIONS <- read_tsv("../data/meta/origins.bed", show_col_types=FALSE,
+                        col_names = c("chr", "begin", "end", "label", "score", "strand")) |>
+  mutate(pos=(begin + end) / 2)
+
+# Length of U00096.3
+GENOME.LENGTH <- 4641652
+
+# Window to show before and after the ter site (in replication direction)
+WINDOW.BEFORE <- 250e3
+WINDOW.AFTER <- 50e3
+```
+
+For each ectopic origin and both fork directions, find the first ter site the
+fork encounters head-on, i.e. whose strand does not match the replication
+direction (a fork moving towards increasing coordinates is blocked by "-" ter
+sites, one moving towards decreasing coordinates by "+" ter sites). Of the two
+directions, the one with the closer head-on ter site defines the target.
+
+```{r include=FALSE}
+TER.HEADON <- expand_grid(origin=c("oriX", "oriZ"), direction=c(+1, -1)) |>
+  rowwise() |>
+  mutate(
+    origin_pos=ANNOTATIONS$pos[ANNOTATIONS$label == origin],
+    first=list(ANNOTATIONS |>
+                 filter(str_starts(label, "ter"),
+                        strand == if (direction > 0) "-" else "+") |>
+                 mutate(dist=((pos - origin_pos) * direction) %% GENOME.LENGTH) |>
+                 slice_min(dist, n=1))) |>
+  ungroup() |>
+  unnest(first, names_sep="_") |>
+  transmute(origin, direction, origin_pos,
+            ter=first_label, ter_pos=first_pos, ter_strand=first_strand,
+            origin_ter_dist=first_dist)
+
+TER.TARGETS <- TER.HEADON |>
+  group_by(origin) |>
+  slice_min(origin_ter_dist, n=1) |>
+  ungroup()
+stopifnot(nrow(TER.TARGETS) == 2, n_distinct(TER.TARGETS$origin) == 2)
+```
+
+First head-on ter site in each direction; the closer one (marked) is used.
+
+```{r echo=FALSE}
+TER.HEADON |>
+  left_join(TER.TARGETS |> transmute(origin, direction, used="✓"),
+            join_by(origin, direction)) |>
+  mutate(used=replace_na(used, "")) |>
+  knitr::kable()
+```
+
+# Samples
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+RESULTS.DIR <- "../data/results"
+META.DIR <- "../data/meta"
+
+# Mapping of strains to their origins of replication
+STRAIN.ORIGINS <- c(
+  `RCe504`="oriC,oriZ",
+  `JD1181`="oriC,oriX")
+
+STRAIN.GENOTYPE <- c(
+  `RCe504`="+oriZ",
+  `JD1181`="+oriX")
+
+STRAIN.ECTOPIC <- c(
+  `RCe504`="oriZ",
+  `JD1181`="oriX")
+
+# Same genotype colors as in velogp-results.Rmd
+CONDITION.COLORS <- c(
+  `+oriX`="#D1495B",
+  `+oriZ`="#66A182"
+)
+
+VELOGP <- "m1-0.2"
+
+# List of strain, temperature and replicate combinations we have data for
+SAMPLES <- bind_rows(
+    expand.grid(
+      dataset="M9_2025",
+      medium="M9",
+      strain=c("RCe504"),
+      temperature=c(37),
+      rep=c(1,2),
+      velogp=VELOGP),
+    expand.grid(
+      dataset="LB_2023",
+      medium="LB",
+      strain=c("RCe504", "JD1181"),
+      temperature=c(17, 37),
+      rep=c(1,2,3),
+      velogp=VELOGP),
+  )|>
+  mutate(
+    sample_idx=1:n(),
+    origin=as.factor(STRAIN.ORIGINS[as.character(strain)]),
+    ectopic=STRAIN.ECTOPIC[as.character(strain)],
+    genotype=as.factor(STRAIN.GENOTYPE[as.character(strain)])) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    dataset.dir <- paste0(RESULTS.DIR, "/", group$dataset)
+    pattern <- if (group$dataset[1] == "LB_2023")
+      paste0("T", group$temperature, "_DNA_", group$strain, "_R", group$rep, "_Exp_[^.]*")
+    else if (group$dataset[1] == "M9_2025")
+      paste0("[^.]*_",
+             recode_values(as.character(group$medium), "M9" ~ "M9T_BE", "M9 CH" ~ "M9M_CE", "M9 -P CH" ~ "M9P_CE"), "_",
+             toupper(group$strain), "_R", group$rep, "_[^.]*")
+    else error("Unknown dataset ", group$dataset[1])
+    files <- list.files(path=dataset.dir, pattern=paste0(pattern, ".*"),
+                        include.dirs=FALSE, full.names=FALSE)
+    sample <- if (length(files) > 0) {
+      m <- regexpr(pattern, files)
+      s <- unique(substr(files, m, attr(m, "match.length")))
+      if (length(s) == 1) s[1] else NA
+    } else NA
+    abd_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".abd.gz")
+    group |> mutate(
+      sample=sample,
+      abd_file=if (file.exists(abd_file)) abd_file else NA
+    )
+  }) |>
+  ungroup()
+```
+
+```{r echo=FALSE}
+SAMPLES |>
+  select(dataset, medium, strain, genotype, temperature, rep, velogp, sample) |>
+  knitr::kable()
+```
+
+## Load data
+
+```{r include=FALSE}
+ABUNDANCE <- SAMPLES |>
+  filter(!is.na(abd_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    bind_cols(group |> select(-ends_with("_file")),
+              read_tsv(group$abd_file, show_col_types = FALSE))
+  }) |>
+  group_by(sample_idx) |>
+  mutate(p_obs=y_obs * sum(p_pred) / sum(y_obs)) |>
+  ungroup()
+```
+
+Restrict to a window around the target ter site. `x` is the position relative
+to the ter site in replication direction, i.e. `x = -250 kb` is 250 kb upstream
+of the ter site, `x = 0` is the ter site and `x = +50 kb` is 50 kb past it.
+
+```{r include=FALSE}
+# Width of the running average applied to the observed data
+RUNAVG <- 10e3
+
+ABUNDANCE.TER <- ABUNDANCE |>
+  inner_join(TER.TARGETS, join_by(ectopic == origin)) |>
+  mutate(dist=((ter_pos - pos) * direction) %% GENOME.LENGTH,
+         dist=if_else(dist > GENOME.LENGTH / 2, dist - GENOME.LENGTH, dist),
+         x=-dist) |>
+  # Include half a running-average width beyond the window so that the running
+  # average is defined up to the window's edges
+  filter(dist <= WINDOW.BEFORE + RUNAVG / 2, dist >= -WINDOW.AFTER - RUNAVG / 2) |>
+  mutate(condition=factor(as.character(genotype), levels=names(CONDITION.COLORS)),
+         panel=factor(paste0(temperature, "°C ", medium),
+                      levels=c("17°C LB", "37°C LB", "37°C M9")),
+         residual=p_obs - p_pred) |>
+  group_by(sample_idx) |>
+  arrange(x, .by_group=TRUE) |>
+  mutate(
+    runavg_n=round(RUNAVG / median(diff(x))),
+    p_obs_avg=as.numeric(stats::filter(p_obs, rep(1 / runavg_n[1], runavg_n[1]), sides=2)),
+    residual_avg=as.numeric(stats::filter(residual, rep(1 / runavg_n[1], runavg_n[1]), sides=2))) |>
+  ungroup() |>
+  filter(dist <= WINDOW.BEFORE, dist >= -WINDOW.AFTER)
+```
+
+## Deviation before the ter site
+
+For every sample, find the last position before the ter site (`x < 0`) where the
+observed abundance exceeds the model, i.e. where the `r RUNAVG/1e3` kb
+running-average residual is positive. The earliest of these positions among the
+samples of a panel is taken as the start of the deviation; the deviating area
+extends from there to the ter site.
+
+```{r include=FALSE}
+DEVIATION.SAMPLES <- ABUNDANCE.TER |>
+  filter(x < 0, residual_avg > 0) |>
+  group_by(panel, condition, sample) |>
+  summarise(x_last_above=max(x), .groups="drop")
+
+DEVIATION <- DEVIATION.SAMPLES |>
+  group_by(panel) |>
+  summarise(x_start=min(x_last_above), .groups="drop") |>
+  mutate(x_end=0)
+```
+
+```{r echo=FALSE}
+DEVIATION.SAMPLES |>
+  left_join(DEVIATION |> select(panel, x_start), join_by(panel)) |>
+  transmute(panel, condition, sample,
+            `last obs > model [kb]`=x_last_above / 1e3,
+            `deviation start [kb]`=x_start / 1e3) |>
+  knitr::kable()
+```
+
+## Stall-site BED file
+
+Define a stall site right before each head-on ter site (in replication
+direction) whose length is the median length of the deviating areas above,
+rounded to 1 kb. The site ends where the ter site begins. Each site is named `<ter>_approach`
+and gets the strand opposite to that of its ter site.
+
+```{r include=FALSE}
+STALL.LENGTH <- round(median(-DEVIATION$x_start) / 1e3) * 1e3
+
+STALL.SITES <- TER.TARGETS |>
+  left_join(ANNOTATIONS |> select(label, ter_begin=begin, ter_end=end),
+            join_by(ter == label)) |>
+  mutate(chr="U00096.3",
+         begin=if_else(direction > 0, ter_begin - STALL.LENGTH, ter_end),
+         end=if_else(direction > 0, ter_begin, ter_end + STALL.LENGTH),
+         name=paste0(ter, "_approach"),
+         score=0,
+         strand=recode_values(ter_strand, "+" ~ "-", "-" ~ "+"))
+STALL.SITES |>
+  arrange(begin) |>
+  select(chr, begin, end, name, score, strand) |>
+  write_tsv("../data/meta/ter_approach.bed", col_names=FALSE)
+```
+
+Stall sites (written to `data/meta/ter_approach.bed`), length
+`r STALL.LENGTH/1e3` kb:
+
+```{r echo=FALSE}
+STALL.SITES |>
+  select(origin, ter, name, chr, begin, end, strand) |>
+  knitr::kable()
+```
+
+# Abundance around the ter site
+
+Top: observed abundance as a `r RUNAVG/1e3` kb running average (thin lines) and
+velogp fit (dashed lines), one line per replicate. Bottom: residual
+(observed − fitted), `r RUNAVG/1e3` kb running average, per replicate. The
+dotted vertical line marks the ter site, the grey background the deviating area
+(see above). The legend lists the head-on ter site
+used for each condition. Note that the running average smooths the step at the
+ter site over ±`r RUNAVG/2e3` kb, which by itself produces a residual dip of
+that width around the ter site.
+
+```{r echo=FALSE, fig.height=1.5, fig.width=5, warning=FALSE}
+panel.theme <- theme(panel.spacing.x=unit(12, "pt"))
+x.scale <- scale_x_continuous(breaks=seq(-WINDOW.BEFORE, WINDOW.AFTER, by=50e3),
+                              labels=function(x) if_else(x %% 100e3 == 0, as.character(x / 1e3), ""),
+                              limits=c(-WINDOW.BEFORE, WINDOW.AFTER),
+                              expand=expansion(mult=c(0.01, 0.01)))
+condition.labels <- function(b)
+  paste0(b, " → ", TER.TARGETS$ter[match(str_extract(b, "ori[XZ]"), TER.TARGETS$origin)])
+color.scale <- scale_color_manual(breaks=names(CONDITION.COLORS), values=CONDITION.COLORS,
+                                  labels=condition.labels)
+fill.scale <- scale_fill_manual(breaks=names(CONDITION.COLORS), values=CONDITION.COLORS,
+                                labels=condition.labels)
+ter.mark <- geom_vline(xintercept=0, color="grey40", linetype="dotted", linewidth=0.4)
+deviation.mark <- geom_rect(data=DEVIATION,
+                            aes(xmin=x_start, xmax=x_end, ymin=-Inf, ymax=Inf),
+                            fill="grey90", color=NA, inherit.aes=FALSE)
+panel.facets <- facet_wrap(vars(panel), nrow=1, scales="free_y")
+
+# Abundance (top row) and residual (bottom row) are drawn as rows of a single
+# facet grid with independent y-axes, so that all six panels are aligned
+# Two or three y-axis breaks per panel (the panels are small); if more are
+# needed to get at least two, keep every other one (keeping 0 if present)
+breaks.few <- function(lim) {
+  for (n in 2:5) {
+    b <- pretty(lim, n=n)
+    b <- b[b >= lim[1] & b <= lim[2]]
+    if (length(b) >= 2) break
+  }
+  if (length(b) > 3) {
+    i0 <- if (any(abs(b) < 1e-12)) which.min(abs(b)) else 1
+    b <- b[(seq_along(b) - i0) %% 2 == 0]
+  }
+  b
+}
+
+ROWS <- c("P(x)", "residuals")
+row.data <- function(data, row) data |> mutate(row=factor(row, levels=ROWS))
+
+p.ter <- ggplot() +
+  facet_grid2(rows=vars(row), cols=vars(panel), scales="free_y", independent="y",
+              switch="y", strip=strip_vanilla(clip="off")) +
+  deviation.mark +
+  ter.mark +
+  geom_line(data=row.data(ABUNDANCE.TER, ROWS[1]),
+            aes(x=x, y=p_obs_avg, color=condition, group=sample), linewidth=0.25) +
+  geom_line(data=row.data(ABUNDANCE.TER, ROWS[1]),
+            aes(x=x, y=p_pred, color=condition, group=sample), linewidth=0.35, linetype="dashed") +
+  geom_hline(data=row.data(tibble(yintercept=0), ROWS[2]),
+             aes(yintercept=yintercept), color="grey50", linewidth=0.3) +
+  geom_line(data=row.data(ABUNDANCE.TER, ROWS[2]),
+            aes(x=x, y=residual_avg, color=condition, group=sample), linewidth=0.4) +
+  x.scale + color.scale + panel.theme +
+  scale_y_continuous(breaks=breaks.few) +
+  labs(x="distance to ter site in replication direction [kb]", y=NULL, color="") +
+  guides(color=guide_legend(override.aes=list(linetype="solid", linewidth=0.5))) +
+  theme(strip.placement="outside",
+        legend.position="bottom",
+        legend.box.margin=margin(0, 0, 0, 0, unit="pt"),
+        strip.background.y=element_blank(),
+        strip.text.y.left=element_text(angle=90, hjust=1))
+ggsave("../plots/velogp-ter-approach.pdf", p.ter, width=5, height=1.5, device=cairo_pdf)
+p.ter
+```
+
+## Residual summary
+
+Mean over replicates of the `r RUNAVG/1e3` kb running-average residual, per
+condition (± s.e.).
+
+```{r echo=FALSE, fig.height=2, fig.width=8, warning=FALSE}
+ABUNDANCE.TER |>
+  group_by(panel, condition, x) |>
+  summarise(res.mu=mean(residual_avg), res.sd=sd(residual_avg), n=n(), .groups="drop") |>
+ggplot(aes(x=x, y=res.mu, color=condition, fill=condition)) +
+  panel.facets +
+  deviation.mark +
+  ter.mark +
+  geom_hline(yintercept=0, color="grey50", linewidth=0.3) +
+  geom_ribbon(aes(ymin=res.mu - res.sd / sqrt(n), ymax=res.mu + res.sd / sqrt(n)),
+              color=NA, alpha=0.25) +
+  geom_line(linewidth=0.5) +
+  x.scale + color.scale + fill.scale + panel.theme +
+  labs(x="distance to ter site in replication direction [kb]",
+       y="mean residuals (± s.e.)", color="", fill="")
+```
