@@ -49,7 +49,7 @@ ANNOTATIONS <- read_tsv("../data/meta/origins.bed", show_col_types=FALSE,
 GENOME.LENGTH <- 4641652
 
 # Window to show before and after the ter site (in replication direction)
-WINDOW.BEFORE <- 250e3
+WINDOW.BEFORE <- 150e3
 WINDOW.AFTER <- 50e3
 ```
 
@@ -208,7 +208,7 @@ VX.full <- SAMPLES |>
 ```
 
 Restrict to a window around the target ter site. `x` is the position relative
-to the ter site in replication direction, i.e. `x = -250 kb` is 250 kb upstream
+to the ter site in replication direction, i.e. `x = -150 kb` is 150 kb upstream
 of the ter site, `x = 0` is the ter site and `x = +50 kb` is 50 kb past it.
 
 ```{r include=FALSE}
@@ -234,7 +234,15 @@ ABUNDANCE.TER.ALL <- ABUNDANCE |>
     p_obs_avg=as.numeric(stats::filter(p_obs, rep(1 / runavg_n[1], runavg_n[1]), sides=2)),
     residual_avg=as.numeric(stats::filter(residual, rep(1 / runavg_n[1], runavg_n[1]), sides=2))) |>
   ungroup() |>
-  filter(dist <= WINDOW.BEFORE, dist >= -WINDOW.AFTER)
+  filter(dist <= WINDOW.BEFORE, dist >= -WINDOW.AFTER) |>
+  # Align curves vertically: scale each sample by its mean fitted abundance before
+  # the ter site, so that all fitted curves average 1 there
+  group_by(sample_idx) |>
+  mutate(p_ref=mean(p_pred[x < 0]),
+         p_obs_avg_rel=p_obs_avg / p_ref,
+         p_pred_rel=p_pred / p_ref,
+         residual_avg_rel=residual_avg / p_ref) |>
+  ungroup()
 
 # Original fit, and fit with additional stall sites before the ter sites
 ABUNDANCE.TER <- ABUNDANCE.TER.ALL |> filter(velogp == VELOGP)
@@ -315,7 +323,7 @@ used for each condition. Note that the running average smooths the step at the
 ter site over ±`r RUNAVG/2e3` kb, which by itself produces a residual dip of
 that width around the ter site.
 
-```{r echo=FALSE, fig.height=1.5, fig.width=5}
+```{r echo=FALSE, fig.height=2, fig.width=5}
 panel.theme <- theme(panel.spacing.x=unit(12, "pt"))
 x.scale <- scale_x_continuous(breaks=seq(-WINDOW.BEFORE, WINDOW.AFTER, by=50e3),
                               labels=function(x) if_else(x %% 100e3 == 0, as.character(x / 1e3), ""),
@@ -350,7 +358,7 @@ breaks.few <- function(lim) {
   b
 }
 
-ROWS <- c("P(x)", "residuals")
+ROWS <- c("rel.\nabundance", "residuals")
 row.data <- function(data, row) data |> mutate(row=factor(row, levels=ROWS))
 
 p.ter <- ggplot() +
@@ -359,13 +367,13 @@ p.ter <- ggplot() +
   deviation.mark +
   ter.mark +
   geom_line(data=row.data(ABUNDANCE.TER, ROWS[1]),
-            aes(x=x, y=p_obs_avg, color=condition, group=sample), linewidth=0.25) +
+            aes(x=x, y=p_obs_avg_rel, color=condition, group=sample), linewidth=0.25) +
   geom_line(data=row.data(ABUNDANCE.TER, ROWS[1]),
-            aes(x=x, y=p_pred, color=condition, group=sample), linewidth=0.35, linetype="dashed") +
+            aes(x=x, y=p_pred_rel, color=condition, group=sample), linewidth=0.35, linetype="dashed") +
   geom_hline(data=row.data(tibble(yintercept=0), ROWS[2]),
              aes(yintercept=yintercept), color="grey50", linewidth=0.3) +
   geom_line(data=row.data(ABUNDANCE.TER, ROWS[2]),
-            aes(x=x, y=residual_avg, color=condition, group=sample), linewidth=0.4) +
+            aes(x=x, y=residual_avg_rel, color=condition, group=sample), linewidth=0.4) +
   x.scale + color.scale + panel.theme +
   scale_y_continuous(breaks=breaks.few) +
   labs(x="distance to ter site in replication direction [kb]", y=NULL, color="") +
@@ -374,8 +382,8 @@ p.ter <- ggplot() +
         legend.position="bottom",
         legend.box.margin=margin(0, 0, 0, 0, unit="pt"),
         strip.background.y=element_blank(),
-        strip.text.y.left=element_text(angle=90, hjust=1))
-ggsave("../plots/velogp-ter-approach.pdf", p.ter, width=5, height=1.5, device=cairo_pdf)
+        strip.text.y.left=element_text(angle=90, hjust=0.5))
+ggsave("../plots/velogp-ter-approach.pdf", p.ter, width=5, height=2, device=cairo_pdf)
 p.ter
 ```
 
@@ -408,7 +416,7 @@ ggplot(aes(x=x, y=res.mu, color=condition, fill=condition)) +
 As above, but for the velogp fit with the additional stall sites
 (`r VELOGP.TERAPPROACH`). The grey background marks the stall site.
 
-```{r echo=FALSE, fig.height=1.5, fig.width=5}
+```{r echo=FALSE, fig.height=2, fig.width=5}
 p.ter.terapproach <- ggplot() +
   facet_grid2(rows=vars(row), cols=vars(panel), scales="free_y", independent="y",
               switch="y", strip=strip_vanilla(clip="off")) +
@@ -417,13 +425,13 @@ p.ter.terapproach <- ggplot() +
             fill="grey90", color=NA, inherit.aes=FALSE) +
   ter.mark +
   geom_line(data=row.data(ABUNDANCE.TER.TERAPPROACH, ROWS[1]),
-            aes(x=x, y=p_obs_avg, color=condition, group=sample), linewidth=0.25) +
+            aes(x=x, y=p_obs_avg_rel, color=condition, group=sample), linewidth=0.25) +
   geom_line(data=row.data(ABUNDANCE.TER.TERAPPROACH, ROWS[1]),
-            aes(x=x, y=p_pred, color=condition, group=sample), linewidth=0.35, linetype="dashed") +
+            aes(x=x, y=p_pred_rel, color=condition, group=sample), linewidth=0.35, linetype="dashed") +
   geom_hline(data=row.data(tibble(yintercept=0), ROWS[2]),
              aes(yintercept=yintercept), color="grey50", linewidth=0.3) +
   geom_line(data=row.data(ABUNDANCE.TER.TERAPPROACH, ROWS[2]),
-            aes(x=x, y=residual_avg, color=condition, group=sample), linewidth=0.4) +
+            aes(x=x, y=residual_avg_rel, color=condition, group=sample), linewidth=0.4) +
   x.scale + color.scale + panel.theme +
   scale_y_continuous(breaks=breaks.few) +
   labs(x="distance to ter site in replication direction [kb]", y=NULL, color="") +
@@ -432,9 +440,9 @@ p.ter.terapproach <- ggplot() +
         legend.position="bottom",
         legend.box.margin=margin(0, 0, 0, 0, unit="pt"),
         strip.background.y=element_blank(),
-        strip.text.y.left=element_text(angle=90, hjust=1))
+        strip.text.y.left=element_text(angle=90, hjust=0.5))
 ggsave("../plots/velogp-ter-approach-terapproach.pdf", p.ter.terapproach,
-       width=5, height=1.5, device=cairo_pdf)
+       width=5, height=2, device=cairo_pdf)
 p.ter.terapproach
 ```
 
@@ -450,7 +458,7 @@ VX.TERAPPROACH <- VX.full |>
                       levels=c("17°C LB", "37°C LB", "37°C M9")))
 ```
 
-```{r echo=FALSE, fig.height=1.5, fig.width=2}
+```{r echo=FALSE, fig.height=2, fig.width=2}
 dodge <- position_dodge(width=0.6)
 p.g.terapproach <- ggplot(VX.TERAPPROACH, aes(x=panel, y=g, color=condition)) +
   expand_limits(y=1) +
@@ -463,7 +471,7 @@ p.g.terapproach <- ggplot(VX.TERAPPROACH, aes(x=panel, y=g, color=condition)) +
   theme(legend.position="bottom",
         legend.box.margin=margin(0, 0, 0, 0, unit="pt"),
         legend.key.width=unit(8, "pt"))
-ggsave("../plots/velogp-ter-approach-g.pdf", p.g.terapproach, width=2, height=1.5,
+ggsave("../plots/velogp-ter-approach-g.pdf", p.g.terapproach, width=2, height=2,
        device=cairo_pdf)
 p.g.terapproach
 ```
