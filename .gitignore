@@ -1,3 +1,8 @@
 data/meta/*.bwaidx
 notebooks/*.nb.html
 data/results/LB_2023/*highexpr*
+# velogp object files (pkl) are large, keep them only for the fits velomix is run on
+# (m1-0.2 in LB_2023 and M9_2025)
+data/results/**/*.pkl
+!data/results/LB_2023/*.velogp.m1-0.2.pkl
+!data/results/M9_2025/*.velogp.m1-0.2.pkl

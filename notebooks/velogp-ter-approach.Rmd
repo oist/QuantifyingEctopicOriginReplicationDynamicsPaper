@@ -9,7 +9,7 @@ from left to right and the ter site sits at the right-hand edge.
 
 # Setup
 
-```{r message=FALSE, warning=FALSE, include=FALSE}
+```{r message=FALSE, include=FALSE}
 library(tidyverse)
 library(ggpubr)
 library(patchwork)
@@ -94,7 +94,7 @@ TER.HEADON |>
 
 # Samples
 
-```{r message=FALSE, warning=FALSE, include=FALSE}
+```{r message=FALSE, include=FALSE}
 RESULTS.DIR <- "../data/results"
 META.DIR <- "../data/meta"
 
@@ -118,6 +118,9 @@ CONDITION.COLORS <- c(
 )
 
 VELOGP <- "m1-0.2"
+# Second velogp run with additional stall sites before the head-on ter sites
+# (see "Stall-site BED file" below and the ter_approach targets in recipes/ectopic.yaml)
+VELOGP.TERAPPROACH <- "m1-0.2-terapproach"
 
 # List of strain, temperature and replicate combinations we have data for
 SAMPLES <- bind_rows(
@@ -127,14 +130,14 @@ SAMPLES <- bind_rows(
       strain=c("RCe504"),
       temperature=c(37),
       rep=c(1,2),
-      velogp=VELOGP),
+      velogp=c(VELOGP, VELOGP.TERAPPROACH)),
     expand.grid(
       dataset="LB_2023",
       medium="LB",
       strain=c("RCe504", "JD1181"),
       temperature=c(17, 37),
       rep=c(1,2,3),
-      velogp=VELOGP),
+      velogp=c(VELOGP, VELOGP.TERAPPROACH)),
   )|>
   mutate(
     sample_idx=1:n(),
@@ -159,9 +162,11 @@ SAMPLES <- bind_rows(
       if (length(s) == 1) s[1] else NA
     } else NA
     abd_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".abd.gz")
+    vx_file <- paste0(dataset.dir, "/", sample, ".velogp.", group$velogp[1], ".vx.gz")
     group |> mutate(
       sample=sample,
-      abd_file=if (file.exists(abd_file)) abd_file else NA
+      abd_file=if (file.exists(abd_file)) abd_file else NA,
+      vx_file=if (file.exists(vx_file)) vx_file else NA
     )
   }) |>
   ungroup()
@@ -188,6 +193,20 @@ ABUNDANCE <- SAMPLES |>
   ungroup()
 ```
 
+```{r include=FALSE}
+# Load vx feature (stall site) results
+VX.full <- SAMPLES |>
+  filter(!is.na(vx_file)) |>
+  group_by(sample_idx) |>
+  group_modify(function (group, key) {
+    if (file.exists(group$vx_file))
+      bind_cols(group |> select(-ends_with("_file")),
+                read_tsv(group$vx_file, show_col_types = FALSE))
+    else NULL
+  }) |>
+  ungroup()
+```
+
 Restrict to a window around the target ter site. `x` is the position relative
 to the ter site in replication direction, i.e. `x = -250 kb` is 250 kb upstream
 of the ter site, `x = 0` is the ter site and `x = +50 kb` is 50 kb past it.
@@ -196,7 +215,7 @@ of the ter site, `x = 0` is the ter site and `x = +50 kb` is 50 kb past it.
 # Width of the running average applied to the observed data
 RUNAVG <- 10e3
 
-ABUNDANCE.TER <- ABUNDANCE |>
+ABUNDANCE.TER.ALL <- ABUNDANCE |>
   inner_join(TER.TARGETS, join_by(ectopic == origin)) |>
   mutate(dist=((ter_pos - pos) * direction) %% GENOME.LENGTH,
          dist=if_else(dist > GENOME.LENGTH / 2, dist - GENOME.LENGTH, dist),
@@ -216,6 +235,10 @@ ABUNDANCE.TER <- ABUNDANCE |>
     residual_avg=as.numeric(stats::filter(residual, rep(1 / runavg_n[1], runavg_n[1]), sides=2))) |>
   ungroup() |>
   filter(dist <= WINDOW.BEFORE, dist >= -WINDOW.AFTER)
+
+# Original fit, and fit with additional stall sites before the ter sites
+ABUNDANCE.TER <- ABUNDANCE.TER.ALL |> filter(velogp == VELOGP)
+ABUNDANCE.TER.TERAPPROACH <- ABUNDANCE.TER.ALL |> filter(velogp == VELOGP.TERAPPROACH)
 ```
 
 ## Deviation before the ter site
@@ -292,7 +315,7 @@ used for each condition. Note that the running average smooths the step at the
 ter site over ±`r RUNAVG/2e3` kb, which by itself produces a residual dip of
 that width around the ter site.
 
-```{r echo=FALSE, fig.height=1.5, fig.width=5, warning=FALSE}
+```{r echo=FALSE, fig.height=1.5, fig.width=5}
 panel.theme <- theme(panel.spacing.x=unit(12, "pt"))
 x.scale <- scale_x_continuous(breaks=seq(-WINDOW.BEFORE, WINDOW.AFTER, by=50e3),
                               labels=function(x) if_else(x %% 100e3 == 0, as.character(x / 1e3), ""),
@@ -361,7 +384,7 @@ p.ter
 Mean over replicates of the `r RUNAVG/1e3` kb running-average residual, per
 condition (± s.e.).
 
-```{r echo=FALSE, fig.height=2, fig.width=8, warning=FALSE}
+```{r echo=FALSE, fig.height=2, fig.width=8}
 ABUNDANCE.TER |>
   group_by(panel, condition, x) |>
   summarise(res.mu=mean(residual_avg), res.sd=sd(residual_avg), n=n(), .groups="drop") |>
@@ -376,4 +399,71 @@ ggplot(aes(x=x, y=res.mu, color=condition, fill=condition)) +
   x.scale + color.scale + fill.scale + panel.theme +
   labs(x="distance to ter site in replication direction [kb]",
        y="mean residuals (± s.e.)", color="", fill="")
+```
+
+# Fit with stall sites before the ter sites
+
+## Abundance around the ter site
+
+As above, but for the velogp fit with the additional stall sites
+(`r VELOGP.TERAPPROACH`). The grey background marks the stall site.
+
+```{r echo=FALSE, fig.height=1.5, fig.width=5}
+p.ter.terapproach <- ggplot() +
+  facet_grid2(rows=vars(row), cols=vars(panel), scales="free_y", independent="y",
+              switch="y", strip=strip_vanilla(clip="off")) +
+  geom_rect(data=tibble(x_start=-STALL.LENGTH, x_end=0),
+            aes(xmin=x_start, xmax=x_end, ymin=-Inf, ymax=Inf),
+            fill="grey90", color=NA, inherit.aes=FALSE) +
+  ter.mark +
+  geom_line(data=row.data(ABUNDANCE.TER.TERAPPROACH, ROWS[1]),
+            aes(x=x, y=p_obs_avg, color=condition, group=sample), linewidth=0.25) +
+  geom_line(data=row.data(ABUNDANCE.TER.TERAPPROACH, ROWS[1]),
+            aes(x=x, y=p_pred, color=condition, group=sample), linewidth=0.35, linetype="dashed") +
+  geom_hline(data=row.data(tibble(yintercept=0), ROWS[2]),
+             aes(yintercept=yintercept), color="grey50", linewidth=0.3) +
+  geom_line(data=row.data(ABUNDANCE.TER.TERAPPROACH, ROWS[2]),
+            aes(x=x, y=residual_avg, color=condition, group=sample), linewidth=0.4) +
+  x.scale + color.scale + panel.theme +
+  scale_y_continuous(breaks=breaks.few) +
+  labs(x="distance to ter site in replication direction [kb]", y=NULL, color="") +
+  guides(color=guide_legend(override.aes=list(linetype="solid", linewidth=0.5))) +
+  theme(strip.placement="outside",
+        legend.position="bottom",
+        legend.box.margin=margin(0, 0, 0, 0, unit="pt"),
+        strip.background.y=element_blank(),
+        strip.text.y.left=element_text(angle=90, hjust=1))
+ggsave("../plots/velogp-ter-approach-terapproach.pdf", p.ter.terapproach,
+       width=5, height=1.5, device=cairo_pdf)
+p.ter.terapproach
+```
+
+## Slow-down factor at the stall sites
+
+Fitted slow-down factor g ("stall factor") at the stall sites, mean ± s.d. over replicates.
+
+```{r include=FALSE}
+VX.TERAPPROACH <- VX.full |>
+  filter(velogp == VELOGP.TERAPPROACH, str_ends(name, "_approach")) |>
+  mutate(condition=factor(as.character(genotype), levels=names(CONDITION.COLORS)),
+         panel=factor(paste0(temperature, "°C ", medium),
+                      levels=c("17°C LB", "37°C LB", "37°C M9")))
+```
+
+```{r echo=FALSE, fig.height=1.5, fig.width=2}
+dodge <- position_dodge(width=0.6)
+p.g.terapproach <- ggplot(VX.TERAPPROACH, aes(x=panel, y=g, color=condition)) +
+  expand_limits(y=1) +
+  scale_y_continuous(expand=expansion(mult=c(0, 0.05))) +
+  stat_summary(fun.data=mean_sdl, fun.args=list(mult=1), geom="errorbar", width=0.4, linewidth=0.4, position=dodge) +
+  stat_summary(fun=mean, geom="point", size=0.8, position=dodge) +
+  scale_x_discrete(labels=function(x) str_replace(x, " ", "\n")) +
+  color.scale +
+  labs(x=NULL, y=paste0("stall factor\n(", STALL.LENGTH / 1e3, " kb before ter)"), color="") +
+  theme(legend.position="bottom",
+        legend.box.margin=margin(0, 0, 0, 0, unit="pt"),
+        legend.key.width=unit(8, "pt"))
+ggsave("../plots/velogp-ter-approach-g.pdf", p.g.terapproach, width=2, height=1.5,
+       device=cairo_pdf)
+p.g.terapproach
 ```
