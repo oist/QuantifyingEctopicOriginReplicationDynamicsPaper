@@ -193,6 +193,62 @@ targets:
             reference: S025_S25_M9M_CS_MG1655_R2_S25
           - sample:    S022_S22_M9M_CE_MG1655_R2_S22
             reference: S025_S25_M9M_CS_MG1655_R2_S25
+  # Second velogp run with an additional stall site right before the first head-on ter site
+  # (terA_approach/terC_approach, see notebooks/velogp-ter-approach.Rmd which generates meta/ter_approach.bed)
+  ter_approach:
+    override:
+      steps: [ velogp ]
+      velogp_suffix: '.{velogp_vt_cov}-{velogp_vt_timescale}-terapproach'
+      velogp_extra_args: '--bed "{project_dir}/meta/ter_approach.bed"'
+    lb_2023:
+      override:
+        dataset: LB_2023
+      oriZ:
+        override:
+          origins: oriC,oriZ
+          velogp_vx_names: terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ,terC_approach
+        targets:
+          - sample:    T17_DNA_RCe504_R1_Exp_S2
+            reference: T17_DNA_RCe504_R3_Stat_S17
+          - sample:    T17_DNA_RCe504_R2_Exp_S7
+            reference: T17_DNA_RCe504_R3_Stat_S17
+          - sample:    T17_DNA_RCe504_R3_Exp_S12
+            reference: T17_DNA_RCe504_R3_Stat_S17
+          - sample:    T37_DNA_RCe504_R1_Exp_S2
+            reference: T37_DNA_RCe504_R3_Stat_S17
+          - sample:    T37_DNA_RCe504_R2_Exp_S7
+            reference: T37_DNA_RCe504_R3_Stat_S17
+          - sample:    T37_DNA_RCe504_R3_Exp_S12
+            reference: T37_DNA_RCe504_R3_Stat_S17
+      oriX:
+        override:
+          origins: oriC,oriX
+          velogp_vx_names: terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ,terA_approach
+        targets:
+          - sample:    T17_DNA_JD1181_R1_Exp_S4
+            reference: T17_DNA_JD1181_R3_Stat_S19
+          - sample:    T17_DNA_JD1181_R2_Exp_S9
+            reference: T17_DNA_JD1181_R3_Stat_S19
+          - sample:    T17_DNA_JD1181_R3_Exp_S14
+            reference: T17_DNA_JD1181_R3_Stat_S19
+          - sample:    T37_DNA_JD1181_R1_Exp_S4
+            reference: T37_DNA_JD1181_R3_Stat_S19
+          - sample:    T37_DNA_JD1181_R2_Exp_S9
+            reference: T37_DNA_JD1181_R3_Stat_S19
+          - sample:    T37_DNA_JD1181_R3_Exp_S14
+            reference: T37_DNA_JD1181_R3_Stat_S19
+    m9_2025:
+      override:
+        dataset: M9_2025
+      oriZ:
+        override:
+          origins: oriC,oriZ
+          velogp_vx_names: terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ,terC_approach
+        targets:
+          - sample:    S002_S2_M9T_BE_RCE504_R1_S2
+            reference: S005_S5_M9T_BS_RCE504_R1_S5
+          - sample:    S008_S8_M9T_BE_RCE504_R2_S8
+            reference: S005_S5_M9T_BS_RCE504_R1_S5
   rna:
     override:
       dataset: LB_2023
