@@ -181,7 +181,7 @@ p.v_vs_r.model <- VT.cycle |>
   mutate(R=active.replisomes / (2 ** (t/doublingtime))) |>
   ggplot(aes(x=R)) +
     facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
-    labs(x=expression("active forks per volume "*(R(t)==r(t)/2^{t/T})),
+    labs(x=expression("fork concentration "*(V["0"]*R(t)==r(t)/2^{t/T})*" [forks/"*V[0]*"]"),
          y=expression(atop("fork velocity", "("*V["tot"](t)/(2*v[0]*r(t))*")")),
          color="") +
     geom_line(aes(y=v.tot / (2*v0 * active.replisomes), color=genotype,
