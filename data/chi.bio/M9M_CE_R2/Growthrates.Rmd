@@ -1,0 +1,260 @@
+---
+title: "Experiment 2026/01/08 (M9 MOPS ph7 Chemostat R2)"
+output:
+  pdf_document: default
+  html_notebook: default
+---
+
+# Setup 
+
+```{r message=FALSE, warning=FALSE, include=FALSE}
+library(tidyverse)
+library(ggplot2)
+library(ggpubr)
+library(patchwork)
+
+theme_set(theme_linedraw())
+options(tinytex.verbose = TRUE)
+
+FORMAT_YYMMDDHHMMSS <- "%Y-%m-%d %H:%M:%S"
+ZIGZAG <- 0.04
+```
+
+# Read Chi.Bio data
+
+```{r message=TRUE, include=FALSE}
+CHIBIO.COLUMNS <- c("exp_time","od_measured","od_setpoint","od_zero_setpoint","thermostat_setpoint","heating_rate","internal_air_temp","external_air_temp","media_temp","opt_gen_act_int","pump_1_rate","pump_2_rate","pump_3_rate","pump_4_rate","media_vol","stirring_rate","LED_395nm_setpoint","LED_457nm_setpoint","LED_500nm_setpoint","LED_523nm_setpoint","LED_595nm_setpoint","LED_623nm_setpoint","LED_6500K_setpoint","laser_setpoint","LED_UV_int","FP1_base","FP1_emit1","FP1_emit2","FP2_base","FP2_emit1","FP2_emit2","FP3_base","FP3_emit1","FP3_emit2","custom_prog_param1","custom_prog_param2","custom_prog_param3","custom_prog_param4","custom_prog_param5","custom_prog_param6","custom_prog_status","zigzag_target","growth_rate")
+
+EXPERIMENTS <- list(
+  list(reactor="M0", strain="MG1655", condition="M9+Glu", rep="R2",
+       reftime=as.POSIXct("2026-01-08 23:32:53", format=FORMAT_YYMMDDHHMMSS),
+       starttime=as.POSIXct("2026-01-08 23:32:53", format=FORMAT_YYMMDDHHMMSS)),
+  list(reactor="M1", strain="RCe504", condition="M9+Glu", rep="R2",
+       reftime=as.POSIXct("2026-01-08 23:32:53", format=FORMAT_YYMMDDHHMMSS),
+       starttime=as.POSIXct("2026-01-08 23:32:56", format=FORMAT_YYMMDDHHMMSS)),
+  list(reactor="M2", strain="RCe567", condition="M9+glu", rep="R2",
+       reftime=as.POSIXct("2026-01-08 23:32:53", format=FORMAT_YYMMDDHHMMSS),
+       starttime=as.POSIXct("2026-01-08 23:32:59", format=FORMAT_YYMMDDHHMMSS))
+)
+
+SAMPLES <- bind_rows(
+  list(reactor="M0", samplename="Exp", od_calibrated=0.27,
+       sampletime=as.POSIXct("2026-01-09 16:00:00", format=FORMAT_YYMMDDHHMMSS)),
+  list(reactor="M1", samplename="Exp", od_calibrated=0.26,
+       sampletime=as.POSIXct("2026-01-09 16:00:00", format=FORMAT_YYMMDDHHMMSS)),
+  list(reactor="M2", samplename="Exp", od_calibrated=0.26,
+       sampletime=as.POSIXct("2026-01-09 16:00:00", format=FORMAT_YYMMDDHHMMSS))
+)
+
+CHIBIO <- bind_rows(lapply(EXPERIMENTS, function(e) {
+  f <- paste0(format(e$starttime, "%Y-%m-%d %H_%M_%S_"), e$reactor, "_data.csv")
+  message("Reading ", f)
+  data.frame(read.csv(f, header=FALSE, col.names=CHIBIO.COLUMNS)) |>
+    bind_cols(as.tibble(e)) |>
+    mutate(wallclocktime=starttime + exp_time,
+           time=as.numeric(wallclocktime - reftime, units="hours"))
+  })) |>
+  # Determine end of calibration, first signal, start of zigzag, and zig/zag regions
+  group_by(strain, condition, rep) |>
+  mutate(first_calibrated = time[which.max(od_zero_setpoint == last(od_zero_setpoint))],
+         first_detectable = min(time[od_measured >= 0.15]),
+         is_zig = (zigzag_target == 5.0) & (time >= first_detectable),
+         is_zag = ((od_setpoint > 0.0) & (zigzag_target > 0) & (zigzag_target < od_setpoint)),
+         first_zag = min(time[is_zag])) |>
+  # Label zig regions with increasing epoch numbers
+  group_by(strain, condition, rep, starttime) |>
+  group_modify(function(group, key) {
+    m <- rle(group$is_zig)
+    group$zigzag_epoch <- inverse.rle(list(values=cumsum(m$values), lengths=m$lengths))
+    return(group)
+  })
+
+SAMPLES <- SAMPLES |>
+  left_join(CHIBIO |> select(reactor, wallclocktime, time, first_zag),
+            join_by(reactor, closest(sampletime >= wallclocktime)))
+
+CHIBIO <- CHIBIO |>
+  left_join(SAMPLES |> select(reactor, wallclocktime, samplename),
+            join_by(reactor, wallclocktime))
+```
+
+# Raw Chi.Bio data
+
+```{r echo=FALSE}
+CHIBIO |>
+  filter(time >= first_calibrated) |>
+  ggplot(aes(x=time - first_zag, y=od_measured,
+             col=paste0(condition, " ", strain, " ", rep))) +
+  geom_line() +
+  scale_y_continuous(oob=scales::oob_keep, limits=c(0, 0.6)) +
+  geom_vline(data=CHIBIO |> filter(!is.na(samplename)),
+             aes(xintercept=time - first_zag),
+             color="lightgrey") +
+  labs(x="time after reaching target OD [hours]", col="") +
+  theme(legend.position = "bottom")
+```
+
+# Compute growth rate during each zig
+
+```{r include=FALSE}
+GROWTHRATE <- CHIBIO |>
+  # Fit model to every zig region to estimate growth rate
+  filter((time >= first_detectable) & is_zig) |>
+  group_by(reactor, strain, condition, rep, starttime, zigzag_epoch) |>
+  group_modify(function(group, key) {
+    # Fit model OD = A * exp(Lambda*t), which in logspace is
+    #   log(OD) = log(A) + Lambda*t
+    # The model is fitted only to the "zig" (growth portion) of each
+    # zigzag epoch. Epochs with less than 10 datapoints, and epochs with
+    # an unexpectedly small range of OD values (not covering +/- ZIGZAG
+    # around the OD setpoint) are dropped. Only datapoints with reasonable
+    # OD values are considered (OD setpoint +/- 2*ZIGZAG, except for the
+    # first epoch where we expect <= OD setpoint + 2*ZIGZAG).
+    valid <- filter(group, !is.na(od_setpoint) & !is.na(od_measured) &
+                           (od_measured <= od_setpoint + 2*ZIGZAG) &
+                           ((od_measured >= od_setpoint - 2*ZIGZAG) |
+                            (key$zigzag_epoch == 1)))
+    result <- data.frame(
+      zigzag_epoch_time=mean(valid$time),
+      zigzag_epoch_start=min(valid$time),
+      zigzag_epoch_end=max(valid$time),
+      samplenames=paste0(valid$samplename[!is.na(valid$samplename)], collapse=","))
+    zig <- filter(valid, is_zig)
+    if ((length(valid$time) <= 10) ||
+        (length(unique(valid$od_setpoint)) > 1) ||
+        (min(zig$od_measured) > valid$od_setpoint[1] - ZIGZAG) ||
+        (max(zig$od_measured) < valid$od_setpoint[1] + ZIGZAG))
+      return(result)
+    # Fit model
+    r <- lsfit(x=as.matrix(valid$time - min(valid$time), ncol=1),
+                y=log(zig$od_measured))
+    # Extract diagnostics which indicate esimator standard errors
+    d <- ls.diag(r)
+    bind_cols(result, data.frame(
+               # Extract growth rate estimate and standard error
+               growth_rate=r$coef['X'],
+               growth_rate.sd=d[['std.err']]['X',1],
+               # Extract prefactor estimate and standard error (delta method)
+               prefactor=exp(r$coeff['Intercept']),
+               prefactor.sd=exp(r$coeff['Intercept'])*d[['std.err']]['Intercept',1]))
+  }) |>
+  # Compute the number of generations corresponding to each zigzag
+  # epoch. We assume that generation time == doubling time = log(2) / Lambda.
+  group_by(strain, condition, rep) |>
+  mutate(time_odtarget=zigzag_epoch_time - zigzag_epoch_start[2],
+         generations=c(0, cumsum((diff(zigzag_epoch_time) * head(growth_rate, n=-1) / log(2)))),
+         generations.var=sqrt(c(0, cumsum(diff(zigzag_epoch_time) * head(growth_rate.sd**2, n=-1) / log(2)))),
+         generations_odtarget=generations - generations[2],
+         generations_odtarget.var=abs(generations.var - generations.var[2]),
+         generations.sd=sqrt(generations.var),
+         generations_odtarget.sd=sqrt(generations_odtarget.var)) |>
+  ungroup()
+```
+
+# Save growth rates to file
+
+```{r include=FALSE}
+GROWTHRATE |>
+  select(condition, strain, rep, starttime, samplenames,
+         zigzag_epoch, zigzag_epoch_time, zigzag_epoch_start, zigzag_epoch_end,
+         time_odtarget,
+         growth_rate, growth_rate.sd,
+         prefactor, prefactor.sd,
+         generations_odtarget, generations_odtarget.sd) |>
+  write.csv(file="growthrates.csv", row.names=FALSE)
+```
+
+# Show initial growth until OD target was reached
+
+```{r echo=FALSE}
+CHIBIO |>
+  select(strain, condition, rep, reftime, starttime, first_zag, zigzag_epoch, time, od_measured) |>
+  inner_join(GROWTHRATE, join_by(strain, condition, rep, starttime, zigzag_epoch)) |>
+  filter(time <= first_zag) |>
+  group_by(strain, condition, rep, starttime, zigzag_epoch) |>
+  mutate(zigzag_epoch_reltime=time - zigzag_epoch_start,
+         model=prefactor[1]*exp(growth_rate[1]*zigzag_epoch_reltime)) |>
+ggplot(aes(x=time - first_zag, col=paste0(condition, " ", strain, " ", rep))) +
+  geom_point(aes(y=od_measured), alpha=0.15) +
+  geom_line(aes(y=model)) +
+  labs(x="time after reaching target OD [hours]", y="OD", color="") +
+  scale_y_log10() +
+  theme(legend.position = "bottom")
+```
+
+# Show growth during each zigzag
+
+```{r echo=FALSE, fig.height=10, fig.width=8, warning=FALSE}
+CHIBIO |>
+  select(strain, condition, rep, reftime, starttime, zigzag_epoch, time, od_measured) |>
+  inner_join(GROWTHRATE, join_by(strain, condition, rep, starttime, zigzag_epoch)) |>
+  filter(time_odtarget > 0) |>
+  group_by(strain, condition, rep, starttime, zigzag_epoch) |>
+  mutate(zigzag_epoch_reltime=time - zigzag_epoch_start,
+         model=prefactor[1]*exp(growth_rate[1]*zigzag_epoch_reltime)) |>
+ggplot(aes(x=zigzag_epoch_reltime, col=paste0(condition, " ", strain, " ", rep))) +
+  geom_point(aes(y=od_measured), alpha=0.5) +
+  geom_line(aes(y=model)) +
+  facet_wrap(vars(strain, condition, rep, starttime, zigzag_epoch, time_odtarget),
+             labeller=function(d) { data.frame(paste(d$strain, '[', d$zigzag_epoch, ']',
+                                                     signif(d$time_odtarget, 3))) },
+             scales="free_x") +
+  labs(x="time [hours]", y="OD", color="") +
+  scale_y_log10(limits=c(0.4, 0.6)) +
+  theme(legend.position = "bottom")
+```
+
+# Show growth rate and generations over time
+
+```{r echo=FALSE, warning=FALSE}
+(GROWTHRATE |>
+  ggplot(aes(x=as.numeric(time_odtarget, units = "hours"),
+             y=growth_rate, ymin=growth_rate-growth_rate.sd,
+             ymax=growth_rate+growth_rate.sd,
+             col=paste0(condition, " ", strain, " ", rep))) +
+  geom_line(linetype="dashed", show.legend=FALSE) +
+  geom_point(show.legend=FALSE) +
+  geom_errorbar(show.legend=FALSE) +
+  geom_vline(data=GROWTHRATE |> filter(samplenames != ""),
+             aes(xintercept=as.numeric(time_odtarget, units = "hours")),
+             color="lightgrey") +
+  stat_smooth(method="lm", formula=y~x, linetype="solid", alpha=0.25, show.legend=FALSE) +
+  labs(x="time at target OD [hours]", y="growth rate [1/hours]", col="")
+) / (
+GROWTHRATE |> 
+  ggplot(aes(x=as.numeric(time_odtarget, units = "hours"),
+             y=generations_odtarget,
+             ymin=generations_odtarget-generations_odtarget.sd,
+             ymax=generations_odtarget+generations_odtarget.sd,
+             col=paste0(condition, " ", strain, " ", rep))) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar() +
+  geom_vline(data=GROWTHRATE |> filter(samplenames != ""),
+             aes(xintercept=as.numeric(time_odtarget, units = "hours")),
+             color="lightgrey") +
+  labs(x="time at target OD [hours]", y="generations", col="")
+) /
+  plot_layout(guides = "collect", axis_titles="collect") &
+  theme(legend.position="bottom")
+```
+
+# Growth rate estimate at sampling time
+
+```{r echo=FALSE}
+GROWTHRATE |>
+  filter(samplenames != "") |>
+  select(reactor, samplenames, zigzag_epoch) |>
+  rename(zigzag_epoch_upperbound=zigzag_epoch) |>
+  mutate(zigzag_epoch_lowerbound=zigzag_epoch_upperbound - 10) |>
+  inner_join(GROWTHRATE |> select(-samplenames),
+             join_by(reactor, zigzag_epoch_lowerbound < zigzag_epoch, zigzag_epoch_upperbound >= zigzag_epoch)) |>
+  group_by(reactor, strain, condition, rep, samplenames) |>
+  left_join(SAMPLES |> select(reactor, samplename, od_calibrated),
+            join_by(reactor, samplenames==samplename)) |>
+  summarise(growth_rate=paste(signif(mean(growth_rate, na.rm=TRUE), 3), "$\\pm$",
+                              signif(sd(growth_rate, na.rm=TRUE)/sqrt(n()), 2)),
+            .groups="drop") |>
+  knitr::kable()
+```
+
