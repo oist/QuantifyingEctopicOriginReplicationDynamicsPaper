@@ -1,4 +1,5 @@
 project: EctopicOrigin
+sraproject: PRJDB46240
 base_dir: /bucket/PigolottiU/florian-pflug
 tmp_base_dir: /flash/PigolottiU/florian-pflug/tmp/
 windowsize: 1000
@@ -22,6 +23,7 @@ velogp_suffix: '.{velogp_vt_cov}-{velogp_vt_timescale}'
 velogp_errormodel: true
 velogp_extra_args: ""
 use:
+  - sra_pipeline2
   - rnaseq_pipeline
   - refseq_pipeline
   - mfa_pipeline
@@ -37,37 +39,56 @@ targets:
       steps: [ genome_index ]
   stationary:
     override:
-      steps: [ map, mapstats, mappability ]
+      steps: [ fastq, map, mapstats, mappability ]
     lb_2023_stat:
       override:
         dataset: LB_2023
       targets:
         - sample: T17_DNA_MG1655_R3_Stat_S16
+          accession: DRR1293222
         - sample: T17_DNA_JD1181_R3_Stat_S19
+          accession: DRR1293223
         - sample: T17_DNA_JD1203_R3_Stat_S20
+          accession: DRR1293224
         - sample: T17_DNA_RCe504_R3_Stat_S17
+          accession: DRR1293225
         - sample: T17_DNA_RCe567_R3_Stat_S18
+          accession: DRR1293226
         - sample: T37_DNA_MG1655_R3_Stat_S16
+          accession: DRR1293227
         - sample: T37_DNA_JD1181_R3_Stat_S19
+          accession: DRR1293228
         - sample: T37_DNA_JD1203_R3_Stat_S20
+          accession: DRR1293229
         - sample: T37_DNA_RCe504_R3_Stat_S17
+          accession: DRR1293230
         - sample: T37_DNA_RCe567_R3_Stat_S18
+          accession: DRR1293231
     m9_2025_stat:
       override:
         dataset: M9_2025
       targets:
         - sample: S004_S4_M9T_BS_MG1655_R1_S4
+          accession: DRR1293232
         - sample: S005_S5_M9T_BS_RCE504_R1_S5
+          accession: DRR1293233
         - sample: S006_S6_M9T_BS_RCE567_R1_S6
+          accession: DRR1293234
         - sample: S013_S13_M9P_CS_MG1655_R1_S13
+          accession: DRR1293235
         - sample: S014_S14_M9P_CS_RCE504_R1_S14
+          accession: DRR1293236
         - sample: S015_S15_M9P_CS_RCE567_R1_S15
+          accession: DRR1293237
         - sample: S025_S25_M9M_CS_MG1655_R2_S25
+          accession: DRR1293238
         - sample: S026_S26_M9M_CS_RCE504_R2_S26
+          accession: DRR1293239
         - sample: S027_S27_M9M_CS_RCE567_R2_S27
+          accession: DRR1293240
   exponential:
     override:
-      steps: [ map, mapstats, mappability, abundance, velogp, velomix ]
+      steps: [ fastq, map, mapstats, mappability, abundance, velogp, velomix ]
     lb_2023:
       override:
         dataset: LB_2023
@@ -77,28 +98,40 @@ targets:
           velomix_stall_sites: terC:head,terB:head
         targets:
           - sample:    T17_DNA_RCe504_R1_Exp_S2
+            accession: DRR1293241
             reference: T17_DNA_RCe504_R3_Stat_S17
           - sample:    T17_DNA_RCe504_R2_Exp_S7
+            accession: DRR1293242
             reference: T17_DNA_RCe504_R3_Stat_S17
           - sample:    T17_DNA_RCe504_R3_Exp_S12
+            accession: DRR1293243
             reference: T17_DNA_RCe504_R3_Stat_S17
           - sample:    T17_DNA_RCe567_R1_Exp_S3
+            accession: DRR1293244
             reference: T17_DNA_RCe567_R3_Stat_S18
           - sample:    T17_DNA_RCe567_R2_Exp_S8
+            accession: DRR1293245
             reference: T17_DNA_RCe567_R3_Stat_S18
           - sample:    T17_DNA_RCe567_R3_Exp_S13
+            accession: DRR1293246
             reference: T17_DNA_RCe567_R3_Stat_S18
           - sample:    T37_DNA_RCe504_R1_Exp_S2
+            accession: DRR1293247
             reference: T37_DNA_RCe504_R3_Stat_S17
           - sample:    T37_DNA_RCe504_R2_Exp_S7
+            accession: DRR1293248
             reference: T37_DNA_RCe504_R3_Stat_S17
           - sample:    T37_DNA_RCe504_R3_Exp_S12
+            accession: DRR1293249
             reference: T37_DNA_RCe504_R3_Stat_S17
           - sample:    T37_DNA_RCe567_R1_Exp_S3
+            accession: DRR1293250
             reference: T37_DNA_RCe567_R3_Stat_S18
           - sample:    T37_DNA_RCe567_R2_Exp_S8
+            accession: DRR1293251
             reference: T37_DNA_RCe567_R3_Stat_S18
           - sample:    T37_DNA_RCe567_R3_Exp_S13
+            accession: DRR1293252
             reference: T37_DNA_RCe567_R3_Stat_S18
       oriX:
         override:
@@ -106,44 +139,62 @@ targets:
           velomix_stall_sites: terA:head,terD:head
         targets:
           - sample:    T17_DNA_JD1181_R1_Exp_S4
+            accession: DRR1293253
             reference: T17_DNA_JD1181_R3_Stat_S19
           - sample:    T17_DNA_JD1181_R2_Exp_S9
+            accession: DRR1293254
             reference: T17_DNA_JD1181_R3_Stat_S19
           - sample:    T17_DNA_JD1181_R3_Exp_S14
+            accession: DRR1293255
             reference: T17_DNA_JD1181_R3_Stat_S19
           - sample:    T17_DNA_JD1203_R1_Exp_S5
+            accession: DRR1293256
             reference: T17_DNA_JD1203_R3_Stat_S20
           - sample:    T17_DNA_JD1203_R2_Exp_S10
+            accession: DRR1293257
             reference: T17_DNA_JD1203_R3_Stat_S20
           - sample:    T17_DNA_JD1203_R3_Exp_S15
+            accession: DRR1293258
             reference: T17_DNA_JD1203_R3_Stat_S20
           - sample:    T37_DNA_JD1181_R1_Exp_S4
+            accession: DRR1293259
             reference: T37_DNA_JD1181_R3_Stat_S19
           - sample:    T37_DNA_JD1181_R2_Exp_S9
+            accession: DRR1293260
             reference: T37_DNA_JD1181_R3_Stat_S19
           - sample:    T37_DNA_JD1181_R3_Exp_S14
+            accession: DRR1293261
             reference: T37_DNA_JD1181_R3_Stat_S19
           - sample:    T37_DNA_JD1203_R1_Exp_S5
+            accession: DRR1293262
             reference: T37_DNA_JD1203_R3_Stat_S20
           - sample:    T37_DNA_JD1203_R2_Exp_S10
+            accession: DRR1293263
             reference: T37_DNA_JD1203_R3_Stat_S20
           - sample:    T37_DNA_JD1203_R3_Exp_S15
+            accession: DRR1293264
             reference: T37_DNA_JD1203_R3_Stat_S20
       mg_1655:
         override:
-          steps: [ map, mapstats, mappability, abundance, velogp ]
+          steps: [ fastq, map, mapstats, mappability, abundance, velogp ]
         targets:
           - sample:    T17_DNA_MG1655_R1_Exp_S1
+            accession: DRR1293265
             reference: T17_DNA_MG1655_R3_Stat_S16
           - sample:    T17_DNA_MG1655_R2_Exp_S6
+            accession: DRR1293266
             reference: T17_DNA_MG1655_R3_Stat_S16
           - sample:    T17_DNA_MG1655_R3_Exp_S11
+            accession: DRR1293267
             reference: T17_DNA_MG1655_R3_Stat_S16
           - sample:    T37_DNA_MG1655_R1_Exp_S1
+            accession: DRR1293268
             reference: T37_DNA_MG1655_R3_Stat_S16
           - sample:    T37_DNA_MG1655_R2_Exp_S6
+            accession: DRR1293269
             reference: T37_DNA_MG1655_R3_Stat_S16
           - sample:    T37_DNA_MG1655_R3_Exp_S11
+            accession: DRR1293270
             reference: T37_DNA_MG1655_R3_Stat_S16
     m9_2025:
       override:
@@ -154,44 +205,62 @@ targets:
           velomix_stall_sites: terC:head,terB:head
         targets:
           - sample:    S002_S2_M9T_BE_RCE504_R1_S2
+            accession: DRR1293271
             reference: S005_S5_M9T_BS_RCE504_R1_S5
           - sample:    S003_S3_M9T_BE_RCE567_R1_S3
+            accession: DRR1293272
             reference: S006_S6_M9T_BS_RCE567_R1_S6
           - sample:    S008_S8_M9T_BE_RCE504_R2_S8
+            accession: DRR1293273
             reference: S005_S5_M9T_BS_RCE504_R1_S5
           - sample:    S009_S9_M9T_BE_RCE567_R2_S9
+            accession: DRR1293274
             reference: S006_S6_M9T_BS_RCE567_R1_S6
           - sample:    S011_S11_M9P_CE_RCE504_R1_S11
+            accession: DRR1293275
             reference: S014_S14_M9P_CS_RCE504_R1_S14
           - sample:    S012_S12_M9P_CE_RCE567_R1_S12
+            accession: DRR1293276
             reference: S015_S15_M9P_CS_RCE567_R1_S15
           - sample:    S017_S17_M9P_CE_RCE504_R2_S17
+            accession: DRR1293277
             reference: S014_S14_M9P_CS_RCE504_R1_S14
           - sample:    S018_S18_M9P_CE_RCE567_R2_S18
+            accession: DRR1293278
             reference: S015_S15_M9P_CS_RCE567_R1_S15
           - sample:    S020_S20_M9M_CE_RCE504_R1_S20
+            accession: DRR1293279
             reference: S026_S26_M9M_CS_RCE504_R2_S26
           - sample:    S021_S21_M9M_CE_RCE567_R1_S21
+            accession: DRR1293280
             reference: S027_S27_M9M_CS_RCE567_R2_S27
           - sample:    S023_S23_M9M_CE_RCE504_R2_S23
+            accession: DRR1293281
             reference: S026_S26_M9M_CS_RCE504_R2_S26
           - sample:    S024_S24_M9M_CE_RCE567_R2_S24
+            accession: DRR1293282
             reference: S027_S27_M9M_CS_RCE567_R2_S27
       mg_1655:
         override:
-          steps: [ map, mapstats, mappability, abundance, velogp ]
+          steps: [ fastq, map, mapstats, mappability, abundance, velogp ]
         targets:
           - sample:    S001_S1_M9T_BE_MG1655_R1_S1
+            accession: DRR1293283
             reference: S004_S4_M9T_BS_MG1655_R1_S4
           - sample:    S007_S7_M9T_BE_MG1655_R2_S7
+            accession: DRR1293284
             reference: S004_S4_M9T_BS_MG1655_R1_S4
           - sample:    S010_S10_M9P_CE_MG1655_R1_S10
+            accession: DRR1293285
             reference: S013_S13_M9P_CS_MG1655_R1_S13
           - sample:    S016_S16_M9P_CE_MG1655_R2_S16
+            accession: DRR1293286
             reference: S013_S13_M9P_CS_MG1655_R1_S13
           - sample:    S019_S19_M9M_CE_MG1655_R1_S19
+            accession: DRR1293287
             reference: S025_S25_M9M_CS_MG1655_R2_S25
           - sample:    S022_S22_M9M_CE_MG1655_R2_S22
+            accession: DRR1293288
             reference: S025_S25_M9M_CS_MG1655_R2_S25
   # Second velogp run with an additional stall site right before the first head-on ter site
   # (terA_approach/terC_approach, see notebooks/velogp-ter-approach.Rmd which generates meta/ter_approach.bed)
@@ -209,16 +278,22 @@ targets:
           velogp_vx_names: terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ,terC_approach
         targets:
           - sample:    T17_DNA_RCe504_R1_Exp_S2
+            accession: DRR1293241
             reference: T17_DNA_RCe504_R3_Stat_S17
           - sample:    T17_DNA_RCe504_R2_Exp_S7
+            accession: DRR1293242
             reference: T17_DNA_RCe504_R3_Stat_S17
           - sample:    T17_DNA_RCe504_R3_Exp_S12
+            accession: DRR1293243
             reference: T17_DNA_RCe504_R3_Stat_S17
           - sample:    T37_DNA_RCe504_R1_Exp_S2
+            accession: DRR1293247
             reference: T37_DNA_RCe504_R3_Stat_S17
           - sample:    T37_DNA_RCe504_R2_Exp_S7
+            accession: DRR1293248
             reference: T37_DNA_RCe504_R3_Stat_S17
           - sample:    T37_DNA_RCe504_R3_Exp_S12
+            accession: DRR1293249
             reference: T37_DNA_RCe504_R3_Stat_S17
       oriX:
         override:
@@ -226,16 +301,22 @@ targets:
           velogp_vx_names: terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ,terA_approach
         targets:
           - sample:    T17_DNA_JD1181_R1_Exp_S4
+            accession: DRR1293253
             reference: T17_DNA_JD1181_R3_Stat_S19
           - sample:    T17_DNA_JD1181_R2_Exp_S9
+            accession: DRR1293254
             reference: T17_DNA_JD1181_R3_Stat_S19
           - sample:    T17_DNA_JD1181_R3_Exp_S14
+            accession: DRR1293255
             reference: T17_DNA_JD1181_R3_Stat_S19
           - sample:    T37_DNA_JD1181_R1_Exp_S4
+            accession: DRR1293259
             reference: T37_DNA_JD1181_R3_Stat_S19
           - sample:    T37_DNA_JD1181_R2_Exp_S9
+            accession: DRR1293260
             reference: T37_DNA_JD1181_R3_Stat_S19
           - sample:    T37_DNA_JD1181_R3_Exp_S14
+            accession: DRR1293261
             reference: T37_DNA_JD1181_R3_Stat_S19
     m9_2025:
       override:
@@ -246,8 +327,10 @@ targets:
           velogp_vx_names: terA,terB,terC,terD,terE,terF,terG,terH,terI,terJ,terC_approach
         targets:
           - sample:    S002_S2_M9T_BE_RCE504_R1_S2
+            accession: DRR1293271
             reference: S005_S5_M9T_BS_RCE504_R1_S5
           - sample:    S008_S8_M9T_BE_RCE504_R2_S8
+            accession: DRR1293273
             reference: S005_S5_M9T_BS_RCE504_R1_S5
   rna:
     override:
@@ -257,14 +340,23 @@ targets:
       reference_bam_file: ""
       reference_bam_index_file: ""
       reference_mappability_file: ""
-      steps : [ map, mapstats, mappability, abundance, genecounts ]
+      steps : [ fastq, map, mapstats, mappability, abundance, genecounts ]
     targets:
       - sample: T37_RNA_MG1655_R1_Exp_S21
+        accession: DRR1293289
       - sample: T37_RNA_MG1655_R2_Exp_S24
+        accession: DRR1293290
       - sample: T37_RNA_MG1655_R3_Exp_S27
+        accession: DRR1293291
       - sample: T37_RNA_RCe504_R1_Exp_S22
+        accession: DRR1293292
       - sample: T37_RNA_RCe504_R2_Exp_S25
+        accession: DRR1293293
       - sample: T37_RNA_RCe504_R3_Exp_S28
+        accession: DRR1293294
       - sample: T37_RNA_JD1181_R1_Exp_S23
+        accession: DRR1293295
       - sample: T37_RNA_JD1181_R2_Exp_S26
+        accession: DRR1293296
       - sample: T37_RNA_JD1181_R3_Exp_S29
+        accession: DRR1293297
