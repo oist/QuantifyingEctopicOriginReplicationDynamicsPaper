@@ -36,6 +36,7 @@ use:
   - sra_pipeline2
   - refseq_pipeline
   - mfa_pipeline
+  - genome_decompress
 targets:
   genome:
     override:
@@ -50,8 +51,9 @@ targets:
       # MCH1 has a single chromosome formed by fusing chrI and chrII, so it cannot
       # be mapped against the two-chromosome N16961 reference. The fused genome is
       # reconstructed in silico from GCF_900205735.1 by build-mch1-genome.py and
-      # kept in meta/, hence it is indexed but not downloaded.
+      # kept (compressed) in meta/, hence it is decompressed and indexed but not downloaded.
       - refseq: GCF_900205735.1_MCH1
+        steps: [ genome_decompress, genome_index ]
   stationary:
     override:
       steps: [ fastq, map, mapstats, mappability ]

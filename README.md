@@ -156,10 +156,7 @@ Notes:
   without downloading anything, restrict the run with `--steps`. For example,
   `--steps velogp` runs only VeloGP. VeloGP also needs the reference genome, so
   run the `genome` target first.
-- **Compressed genomes.** Some reference genomes are stored compressed in
-  `data/meta/`. Decompress them before running `ectopic.yaml` (ERCC-augmented
-  genome for RNA-seq) and `huang23.yaml` (*V. cholerae* MCH1):
-
-  ```bash
-  bunzip2 -k data/meta/GCA_000005845.2_ERCC.fna.bz2 data/meta/GCA_000005845.2_ERCC.gff.bz2 data/meta/GCF_900205735.1_MCH1.fna.bz2 data/meta/GCF_900205735.1_MCH1.gff.bz2
-  ```
+- **Compressed genomes.** The ERCC-augmented *E. coli* genome (RNA-seq) and the
+  *V. cholerae* MCH1 genome are stored bzip2-compressed in `data/meta/`. The
+  `genome` targets of `ectopic.yaml` and `huang23.yaml` decompress them with the
+  step defined in `recipes/genome_decompress.yaml`.

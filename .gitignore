@@ -12,6 +12,7 @@ data/meta/GCA_000005845.2_ERCC.fna
 data/meta/GCA_000005845.2_ERCC.gff
 data/meta/GCF_900205735.1_MCH1.fna
 data/meta/GCF_900205735.1_MCH1.gff
+data/meta/*.log
 data/fastq/
 data/refseq/
 data/results/**/*.bam

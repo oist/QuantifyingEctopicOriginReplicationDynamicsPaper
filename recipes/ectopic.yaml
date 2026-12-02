@@ -27,6 +27,7 @@ use:
   - rnaseq_pipeline
   - refseq_pipeline
   - mfa_pipeline
+  - genome_decompress
 targets:
   genome:
     - target_label: '{refseq}'
@@ -36,7 +37,7 @@ targets:
       refseq: GCA_000005845.2_ERCC
       refseq_dir: "{project_dir}/meta"
       log_file: '{refseq_dir}/{target_label}.{step}{log_label}.log'
-      steps: [ genome_index ]
+      steps: [ genome_decompress, genome_index ]
   stationary:
     override:
       steps: [ fastq, map, mapstats, mappability ]

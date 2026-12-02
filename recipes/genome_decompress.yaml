@@ -1,0 +1,21 @@
+# Step genome_decompress: produces genome_file and gff_file from bzip2-compressed
+# copies next to them (genome_bz2_file, gff_bz2_file). Used for the genomes kept
+# compressed in data/meta.
+genome_bz2_file: '{genome_file}.bz2'
+gff_bz2_file: '{gff_file}.bz2'
+genome_decompress_step:
+  input:
+    - genome_bz2_file
+    - gff_bz2_file
+  output:
+    - genome_file
+    - gff_file
+  override:
+    target_label: '{refseq}'
+    step_cores: 1
+    step_memory_gb: 1
+  script: |
+    set -e
+    set -o pipefail
+    bzip2 -dc '{genome_bz2_file}' > '{genome_file}'
+    bzip2 -dc '{gff_bz2_file}' > '{gff_file}'
