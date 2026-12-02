@@ -1,4 +1,5 @@
 project: Bhat
+sraproject: PRJNA772106
 base_dir: /bucket/PigolottiU/florian-pflug
 project_dir: /bucket/PigolottiU/florian-pflug/Deepak
 tmp_base_dir: /flash/PigolottiU/florian-pflug/tmp/
@@ -20,6 +21,7 @@ velogp_suffix: '.{velogp_vt_cov}-{velogp_vt_timescale}'
 velogp_errormodel: true
 velogp_extra_args: ""
 use:
+  - sra_pipeline2
   - refseq_pipeline
   - mfa_pipeline
 targets:
@@ -29,60 +31,78 @@ targets:
       steps: [ genome_download, genome_index ]
   stationary:
     override:
-      steps: [ map, mapstats, mappability ] 
+      steps: [ fastq, map, mapstats, mappability ] 
     targets:
       - sample: 17-stat-1_S18
+        accession: SRR16493701
         fastq_dir: '{project_dir}/T17-Stationary'
       - sample: 27-stat-1_S17
+        accession: SRR16493692
         fastq_dir: '{project_dir}/T27-Stationary'
       - sample: 37-stat-1_S16
+        accession: SRR16493703
         fastq_dir: '{project_dir}/T37-Stationary'
   exponential:
     override:
-      steps: [ map, mapstats, mappability, abundance, velogp ] 
+      steps: [ fastq, map, mapstats, mappability, abundance, velogp ] 
     targets:
       - sample: 17-1_S13
+        accession: SRR16493694
         fastq_dir: '{project_dir}/T17-1'
         reference: 17-stat-1_S18
       - sample: 17-2_S14
+        accession: SRR16493693
         fastq_dir: '{project_dir}/T17-2'
         reference: 17-stat-1_S18
       - sample: 17-3_S15
+        accession: SRR16493702
         fastq_dir: '{project_dir}/T17-3'
         reference: 17-stat-1_S18
       - sample: 22-1_S10
+        accession: SRR16493700
         fastq_dir: '{project_dir}/T22-1'
         reference: 17-stat-1_S18
       - sample: 22-2_S11
+        accession: SRR16493699
         fastq_dir: '{project_dir}/T22-2'
         reference: 17-stat-1_S18
       - sample: 22-3_S12
+        accession: SRR16493698
         fastq_dir: '{project_dir}/T22-3'
         reference: 17-stat-1_S18
       - sample: 27-1_S7
+        accession: SRR16493697
         fastq_dir: '{project_dir}/T27-1'
         reference: 27-stat-1_S17
       - sample: 27-2_S8
+        accession: SRR16493696
         fastq_dir: '{project_dir}/T27-2'
         reference: 27-stat-1_S17
       - sample: 27-3_S9
+        accession: SRR16493695
         fastq_dir: '{project_dir}/T27-3'
         reference: 27-stat-1_S17
       - sample: 32-1_S4
+        accession: SRR16493709
         fastq_dir: '{project_dir}/T32-1'
         reference: 27-stat-1_S17
       - sample: 32-2_S5
+        accession: SRR16493708
         fastq_dir: '{project_dir}/T32-2'
         reference: 27-stat-1_S17
       - sample: 32-3_S6
+        accession: SRR16493707
         fastq_dir: '{project_dir}/T32-3'
         reference: 27-stat-1_S17
       - sample: 37-1_S1
+        accession: SRR16493706
         fastq_dir: '{project_dir}/T37-1'
         reference: 37-stat-1_S16
       - sample: 37-2_S2
+        accession: SRR16493705
         fastq_dir: '{project_dir}/T37-2'
         reference: 37-stat-1_S16
       - sample: 37-3_S3
+        accession: SRR16493704
         fastq_dir: '{project_dir}/T37-3'
         reference: 37-stat-1_S16
