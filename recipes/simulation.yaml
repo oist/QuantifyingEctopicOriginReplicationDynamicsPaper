@@ -4,10 +4,10 @@ base_dir: /bucket/PigolottiU/florian-pflug
 tmp_base_dir: /flash/PigolottiU/florian-pflug/tmp/
 out_dir: '{project_dir}/results/{dataset}'
 # The simulation script and the genome, annotation and sites file are taken from this
-# repository. {simulation_dir} is the directory this recipe was loaded from, i.e. this
-# assumes that arubaito is run from within recipes/ (arubaito simulation ...). Otherwise,
-# override repo_dir on the command line (repo_dir=/path/to/EcoliEctopicOrigins).
-repo_dir: '{simulation_dir}/..'
+# repository. {_simulation_dir} is the directory this recipe was loaded from (recipes/).
+# If that does not work, override repo_dir on the command line
+# (repo_dir=/path/to/QuantifyingEctopicOriginReplicationDynamicsPaper).
+repo_dir: '{_simulation_dir}/..'
 meta_dir: '{repo_dir}/data/meta/{dataset}'
 # An all-N genome; VeloGP only uses the chromosome name and length
 genome_file: '{meta_dir}/genome.fna.gz'
