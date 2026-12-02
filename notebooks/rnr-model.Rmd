@@ -112,17 +112,17 @@ p.v_vs_R_example <-
   (ggplot(EXAMPLE) +
     geom_line(aes(x=r, y=dNTP_pool)) +
     lims(y=c(0, 1e-4)) +
-    labs(x=expression("forks per volume"), y="dNTP pool") |
+    labs(x=expression("fork concentration"), y="dNT pool") |
   ggplot(EXAMPLE) +
     geom_line(aes(x=r, y=s_over_R)) +
     lims(y=c(0, 1)) +
-    labs(x=expression("forks per volume"), y="active RNR") +
+    labs(x=expression("fork concentration"), y="active RNR") +
     geom_hline(aes(yintercept=1), linetype="dotted") |
   ggplot(EXAMPLE) +
     geom_line(aes(x=r, y=vt, linetype="exact")) +
     geom_line(aes(x=r, y=vt.mm, linetype="Eq. (2)")) +
     lims(y=c(0, VP.EXAMPLE)) +
-    labs(x=expression("forks per volume"), y="fork velocity") +
+    labs(x=expression("fork concentration"), y="fork velocity") +
     geom_hline(aes(yintercept=VP.EXAMPLE), linetype="dotted") +
     scale_linetype_manual(breaks=c("exact", "Eq. (2)"), values=c("solid", "dashed")) +
     theme(legend.position = c(0.65, 0.72),
@@ -167,17 +167,19 @@ VT.model <- VT.cycle |>
 ```{r echo=FALSE}
 tab.rnrparams <- VT.model |>
   group_by(temperature) |>
+  mutate(RNR_activity.low=min(RNR_activity),
+         RNR_activity.high=max(RNR_activity)) |>
   slice_head() |>
   ungroup() |>
   reframe(
     `$^\\circ$C`=temperature,
-    `$\\bar{v}_0$`=signif(v0, 3),
+    `$\\bar{v}_0$ [bp/s]`=signif(v0, 3),
     `$V_0$ [L]`=sprintf("%.0e", PARAMS$V0),
-    `NTP ($B$) [mM]`=1000*PARAMS$B,
-    `RNR ($S$) [copies/V]`=round(RNR_copies_per_V),
+    `rNT ($B$) [mM]`=1000*PARAMS$B,
+    `RNR ($S$) [copies/$V_0$]`=round(RNR_copies_per_V),
     `$\\kappa$`=sprintf("%.0e", PARAMS$kappa),
-    `RNR-ATP [\\%]`=round(100*RNR_activity),
-    `$v_r$ [NPT/s]`=round(PARAMS$vr),
+    `RNR-ATP [\\%]`=paste0(round(100*RNR_activity.low), " -- ", round(100*RNR_activity.high)),
+    `$v_r$ [NT/s]`=round(PARAMS$vr),
     `$K_p$ [$\\mu$M]`=sprintf("%d", 1e6*PARAMS$Kp),
     `$v_p$ [bp/s]`=round(vp)
   )
