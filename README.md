@@ -26,7 +26,7 @@ Raw sequencing data: DDBJ BioProject **PRJDB46240** (runs DRR1293222–DRR129329
 | `data/summary/` | `VT.cycle.rd`: v(t) summarised over the cell cycle. Written by `velogp-results.Rmd`, read by `rnr-model.Rmd`. |
 | `plots/` | Figure panels (PDF). Subdirectories `huang23/`, `skovgaard25/` and `simulation/` hold supplementary figures for those datasets. `*.af` files are Affinity Designer sources for the hand-drawn panels (`genomes`, `rnr-model-diagram`, `velogp-workflow`). |
 | `tables/` | LaTeX tables included in the manuscript, plus `rnaseq-classify-genes.tsv` (per-gene dosage classification). |
-| `recipes/` | MFASeqPipeline (`arubaito`) project files that produced `data/results`. They still point at the original cluster paths. |
+| `recipes/` | MFASeqPipeline (`arubaito`) project files that produced `data/results`. See [Re-running the pipeline](#re-running-the-pipeline). |
 | `scripts/` | `simulate-abundance.py` (synthetic MFA profiles for testing VeloGP, used by `recipes/simulation.yaml`), and `build-mch1-genome.py` (builds the fused-chromosome *V. cholerae* MCH1 reference in `data/meta/`). |
 | `ddbj/` | DDBJ submission metadata (BioSample/DRA XML, `samples.tsv` mapping libraries → BioSamples → FASTQ files, FASTQ md5 sums) and the R script that generated them. |
 | `rsync-data.sh` | Copies pipeline output from the cluster into `data/` (`./rsync-data.sh <host>`). Shows how cluster paths map to this repository. |
@@ -37,7 +37,7 @@ Raw sequencing data: DDBJ BioProject **PRJDB46240** (runs DRR1293222–DRR129329
 |---|---|---|---|
 | `LB_2023` | Batch culture in LB at 17 °C and 37 °C. WT and the four ectopic-origin mutants, 3 exponential replicates + 1 stationary reference each. Also RNA-seq (37 °C, WT/+oriX/+oriZ, 3 replicates, ERCC spike-ins). | This study (PRJDB46240) | `ectopic.yaml` |
 | `M9_2025` | WT, +oriZ and +oriZ -tus in three conditions: batch M9+Tris (`M9T_B*`), continuous culture in M9+MOPS (`M9M_C*`) and in P-restricted M9+MOPS (`M9P_C*`). `*E` = exponential, `*S` = stationary reference. | This study (PRJDB46240) | `ectopic.yaml` |
-| `DB_2022` | WT MG1655 in LB at 17, 22, 27, 32 and 37 °C. | Bhat et al. 2022 | `bhat22.yaml` |
+| `DB_2022` | WT MG1655 in LB at 17, 22, 27, 32 and 37 °C. | Bhat et al. 2022, PRJNA772106 | `bhat22.yaml` |
 | `Huang2023` | *V. cholerae* WT and MCH1 (single fused chromosome), LB and M9. | Huang et al. 2023, PRJNA919081 | `huang23.yaml` |
 | `Skovgaard2025` | *E. coli* oriC/oriX/oriZ strains (plus nrdR, dnaA mutants) in several carbon sources. No stationary references. | Skovgaard et al. 2025, PRJEB86591 | `skovgaard25.yaml` |
 | `Simulation` | Synthetic abundance profiles (1 or 2 origins, 5 v(t) shapes, 10 delay sites, 3 replicates) used to validate VeloGP. | `scripts/simulate-abundance.py` | `simulation.yaml` |
@@ -96,3 +96,70 @@ and `tables/{huang23,skovgaard25}`.
    `data/chi.bio/<run>/Growthrates.Rmd` inside its run directory. The last
    table ("Growth rate estimate at sampling time") gives the values in
    `data/meta/M9_2025/growthrates.tab`.
+3. **From raw reads.** See [Re-running the pipeline](#re-running-the-pipeline).
+
+## Re-running the pipeline
+
+The contents of `data/results/` were produced by the recipes in `recipes/` with
+[MFASeqPipeline](https://github.com/oist/MFASeqPipeline). To re-run them,
+install MFASeqPipeline as described in its README. That provides the
+`arubaito` command and a conda environment with all the tools it uses.
+
+The recipes record the paths used on the original cluster. Run the commands
+below from the repository root. `project_dir=$PWD/data` redirects all input and
+output to `data/`, and `tmp_base_dir` sets the scratch directory.
+
+LB_2023 and M9_2025 (`ectopic.yaml`):
+
+```bash
+arubaito recipes/ectopic.yaml genome stationary exponential ter_approach rna project_dir=$PWD/data tmp_base_dir=/tmp
+```
+
+DB_2022 (`bhat22.yaml`):
+
+```bash
+arubaito recipes/bhat22.yaml genome stationary exponential project_dir=$PWD/data tmp_base_dir=/tmp
+```
+
+Huang2023 (`huang23.yaml`):
+
+```bash
+arubaito recipes/huang23.yaml genome stationary exponential project_dir=$PWD/data tmp_base_dir=/tmp
+```
+
+Skovgaard2025 (`skovgaard25.yaml`):
+
+```bash
+arubaito recipes/skovgaard25.yaml genome exponential project_dir=$PWD/data tmp_base_dir=/tmp
+```
+
+Simulation (`simulation.yaml`):
+
+```bash
+arubaito recipes/simulation.yaml simulation project_dir=$PWD/data tmp_base_dir=/tmp
+```
+
+Notes:
+
+- **Existing results.** A step is skipped if all of its outputs already exist.
+  To redo a step, delete its outputs from `data/results/` first. Add `--dry`
+  to see what would run.
+- **Where steps run.** By default, each step is submitted to Slurm with `srun`. To run
+  everything on the local machine instead, append
+  `"execute_cmd='{script_file}'" execute_copy_outputs=False` (the inner quotes
+  are needed). Add `--jobs N` to run N samples in parallel.
+- **Downloading reads.** The `fastq` step downloads reads from SRA with
+  `fasterq-dump`. The accessions are in the recipes: DDBJ PRJDB46240 for
+  `ectopic.yaml` (available once the data is released), PRJNA772106 for
+  `bhat22.yaml`, PRJNA919081 for `huang23.yaml` and PRJEB86591 for
+  `skovgaard25.yaml`. To use the abundance profiles in `data/results/`
+  without downloading anything, restrict the run with `--steps`. For example,
+  `--steps velogp` runs only VeloGP. VeloGP also needs the reference genome, so
+  run the `genome` target first.
+- **Compressed genomes.** Some reference genomes are stored compressed in
+  `data/meta/`. Decompress them before running `ectopic.yaml` (ERCC-augmented
+  genome for RNA-seq) and `huang23.yaml` (*V. cholerae* MCH1):
+
+  ```bash
+  bunzip2 -k data/meta/GCA_000005845.2_ERCC.fna.bz2 data/meta/GCA_000005845.2_ERCC.gff.bz2 data/meta/GCF_900205735.1_MCH1.fna.bz2 data/meta/GCF_900205735.1_MCH1.gff.bz2
+  ```

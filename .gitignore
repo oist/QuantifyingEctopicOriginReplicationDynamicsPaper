@@ -6,3 +6,13 @@ data/results/LB_2023/*highexpr*
 data/results/**/*.pkl
 !data/results/LB_2023/*.velogp.m1-0.2.pkl
 !data/results/M9_2025/*.velogp.m1-0.2.pkl
+# Created when re-running the recipes (see README): decompressed genomes,
+# downloaded reads, downloaded reference genomes and read alignments
+data/meta/GCA_000005845.2_ERCC.fna
+data/meta/GCA_000005845.2_ERCC.gff
+data/meta/GCF_900205735.1_MCH1.fna
+data/meta/GCF_900205735.1_MCH1.gff
+data/fastq/
+data/refseq/
+data/results/**/*.bam
+data/results/**/*.bai
