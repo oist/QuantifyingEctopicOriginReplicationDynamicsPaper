@@ -75,6 +75,13 @@ vfork.steady <- function(p, ...) {
   p[names(pp)] <- pp
   with(p, vp * a.steady(p) / (a.steady(p) + Kp))
 }
+
+vfork.steady.MMapprox <- function(p, ...) {
+  pp <- list(...)
+  p[names(pp)] <- pp
+  K_eff <- with(p, (kappa * B * S * vr) / (2 * Kp * vp))
+  with(p, vp / (1 + R/K_eff))
+}
 ```
 
 
@@ -96,6 +103,7 @@ EXAMPLE <- tibble(
   R=0.5*seq(from=0.00001, to=12, length.out=1000) * PARAMS$M1,
   r=R/PARAMS$M1,
   vt=vfork.steady(PARAMS, R=R, vp=1500, S=1000 * PARAMS$M1),
+  vt.mm=vfork.steady.MMapprox(PARAMS, R=R, vp=1500, S=1000 * PARAMS$M1),
   s_over_R=RNR_activity.steady(PARAMS, R=R, vp=VP.EXAMPLE, S=1000 * PARAMS$M1),
   dNTP_pool=a.steady(PARAMS, R=R, vp=VP.EXAMPLE, S=1000 * PARAMS$M1)
 )
@@ -111,10 +119,17 @@ p.v_vs_R_example <-
     labs(x=expression("forks per volume"), y="active RNR") +
     geom_hline(aes(yintercept=1), linetype="dotted") |
   ggplot(EXAMPLE) +
-    geom_line(aes(x=r, y=vt)) +
+    geom_line(aes(x=r, y=vt, linetype="exact")) +
+    geom_line(aes(x=r, y=vt.mm, linetype="Eq. (2)")) +
     lims(y=c(0, VP.EXAMPLE)) +
     labs(x=expression("forks per volume"), y="fork velocity") +
-    geom_hline(aes(yintercept=VP.EXAMPLE), linetype="dotted")) +
+    geom_hline(aes(yintercept=VP.EXAMPLE), linetype="dotted") +
+    scale_linetype_manual(breaks=c("exact", "Eq. (2)"), values=c("solid", "dashed")) +
+    theme(legend.position = c(0.65, 0.72),
+          legend.margin = margin(0,0,0,0, "pt"),
+          legend.box.margin = margin(0,0,0,0, "pt"),
+          legend.spacing = unit(0, "pt"),
+          legend.title = element_blank())) +
   plot_layout(axis_titles="collect") &
   theme(axis.text.x = element_blank(),
         axis.text.y = element_blank(),
@@ -144,7 +159,8 @@ VT.model <- VT.cycle |>
            S=RNR_copies_per_V,
            dNTP_steady=a.steady(PARAMS, R=R, vp=vp, S=S),
            RNR_activity=RNR_activity.steady(PARAMS, R=R, vp=vp, S=S),
-           v.fork=vfork.steady(PARAMS, R=R, vp=vp, S=S))
+           v.fork=vfork.steady(PARAMS, R=R, vp=vp, S=S),
+           v.fork.mm=vfork.steady.MMapprox(PARAMS, R=R, vp=vp, S=S))
   })
 ```
 
@@ -155,6 +171,7 @@ tab.rnrparams <- VT.model |>
   ungroup() |>
   reframe(
     `$^\\circ$C`=temperature,
+    `$\\bar{v}_0$`=signif(v0, 3),
     `$V_0$ [L]`=sprintf("%.0e", PARAMS$V0),
     `NTP ($B$) [mM]`=1000*PARAMS$B,
     `RNR ($S$) [copies/V]`=round(RNR_copies_per_V),
@@ -182,15 +199,19 @@ p.v_vs_r.model <- VT.cycle |>
   ggplot(aes(x=R)) +
     facet_grid(cols=vars(paste(temperature, "°C")), space="free_x", scales="free_x") +
     labs(x=expression("fork concentration "*(V["0"]*R(t)==r(t)/2^{t/T})*" [forks/"*V[0]*"]"),
-         y=expression(atop("fork velocity", "("*V["tot"](t)/(2*v[0]*r(t))*")")),
-         color="") +
+         y=expression(atop("fork velocity", "("*v["tot"](t)/(2*v[0]*r(t))*")")),
+         color="strain", linetype="model") +
     geom_line(aes(y=v.tot / (2*v0 * active.replisomes), color=genotype,
                   group=paste(dataset, genotype, rep, active.replisomes, active.siblings.g0)),
               show.legend=TRUE, linetype="solid", alpha=0.4) +
-    geom_line(data=VT.model, aes(y=v.fork/v0), linetype="63", linewidth=0.75) +
-    guides(color=guide_legend(override.aes=list(alpha=1.0))) +
+    geom_line(data=VT.model, aes(y=v.fork/v0, linetype="exact"), linewidth=0.5) +
+    geom_line(data=VT.model, aes(y=v.fork.mm/v0, linetype="Eq. (2)"), linewidth=0.5) +
+    scale_linetype_manual(breaks=c("exact", "Eq. (2)"), values=c("solid", "dashed")) +
+    guides(color=guide_legend(override.aes=list(alpha=1.0)),
+           linetype=guide_legend(override.aes=list(linetype=c("solid", "dashed"), linewidth=0.5))) +
     scale_x_continuous(breaks=c(1, 2, 4, 6, 8, 10)) +
-    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS)
+    scale_color_manual(breaks=names(GENOTYPE.COLORS), values=GENOTYPE.COLORS) +
+    theme(legend.spacing.y = unit(10, "pt"))
 ggsave("../plots/rnr-model-v_vs_r.pdf", p.v_vs_r.model, width=7, height=1.5)
 p.v_vs_r.model
 ```
