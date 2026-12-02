@@ -1,0 +1,763 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RUN_SET>
+  <RUN alias="florianpflug-0001_Run_0001" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_MG1655_R3_Stat_S16</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0001"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_MG1655_R3_Stat_S16_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e524093a16c125b3eb5a452bc45a238c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_MG1655_R3_Stat_S16_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="4b0f7ca45f92672aab3a21b01f7bc898" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0002" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_JD1181_R3_Stat_S19</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0002"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_JD1181_R3_Stat_S19_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="1526c11794fa2f10e4bb7dbebc78c73f" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_JD1181_R3_Stat_S19_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e96aa070a90b5f18ae6bfd7bd03f424d" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0003" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_JD1203_R3_Stat_S20</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0003"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_JD1203_R3_Stat_S20_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d4d852c49295bcef7b635900660e2e1a" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_JD1203_R3_Stat_S20_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="c4d04178ca8e807968d7479150198eaa" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0004" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_RCe504_R3_Stat_S17</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0004"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_RCe504_R3_Stat_S17_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="c8a8d7f1f9f7c13e652eb494166a8eca" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_RCe504_R3_Stat_S17_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d9d6029ebf08054c7fd1ab602b1e2aca" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0005" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_RCe567_R3_Stat_S18</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0005"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_RCe567_R3_Stat_S18_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="79cfa12ed77897c6f83ab7c944953b57" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_RCe567_R3_Stat_S18_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="9ded2e8e3e154afb7e8c177bf817dac1" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0006" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_MG1655_R3_Stat_S16</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0006"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_MG1655_R3_Stat_S16_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="7261f7967bc5b6a919b14cb43e3a49b0" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_MG1655_R3_Stat_S16_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="1f28465da5a42700e4a397e2935c46bf" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0007" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_JD1181_R3_Stat_S19</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0007"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_JD1181_R3_Stat_S19_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d7fb4fcb9c40fa3b0d8858266d0ddc25" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_JD1181_R3_Stat_S19_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="be46ee560c55bc6060ab5c64204ecce4" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0008" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_JD1203_R3_Stat_S20</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0008"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_JD1203_R3_Stat_S20_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="bc39c85683a90a66884810e5a54f5d15" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_JD1203_R3_Stat_S20_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="df1308aadbc40a2b5b075c590a2291d1" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0009" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_RCe504_R3_Stat_S17</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0009"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_RCe504_R3_Stat_S17_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="1ba899b91319499cb9633aa53f93221f" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_RCe504_R3_Stat_S17_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="85e525478615bd3af169e3a2d36439e1" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0010" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_RCe567_R3_Stat_S18</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0010"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_RCe567_R3_Stat_S18_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="8716343b01545114302e70126b08b8f9" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_RCe567_R3_Stat_S18_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="19d8fbc07ebf1bcbaf85cb8a8023d564" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0011" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S004_S4_M9T_BS_MG1655_R1_S4</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0011"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S004_S4_M9T_BS_MG1655_R1_S4_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="fc8810ef73387a47790bdd6a3918e09d" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S004_S4_M9T_BS_MG1655_R1_S4_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="02bd98d18dfeddb979275dcc7799a793" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0012" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S005_S5_M9T_BS_RCE504_R1_S5</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0012"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S005_S5_M9T_BS_RCE504_R1_S5_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d8b16d0a4355b5d68ec83ca294b858cd" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S005_S5_M9T_BS_RCE504_R1_S5_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="90291db508b1a8ce3b8c94f2f8de362b" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0013" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S006_S6_M9T_BS_RCE567_R1_S6</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0013"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S006_S6_M9T_BS_RCE567_R1_S6_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="0af2a4c6a3d3af7ba94f7056ab18e33c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S006_S6_M9T_BS_RCE567_R1_S6_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="74b5dd91a72d7de30d00860bbf932d04" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0014" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S013_S13_M9P_CS_MG1655_R1_S13</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0014"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S013_S13_M9P_CS_MG1655_R1_S13_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="eeb40352c90bc925303259f6c6e00ddd" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S013_S13_M9P_CS_MG1655_R1_S13_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e1ab6f069d883a83c61d8038f2eb4321" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0015" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S014_S14_M9P_CS_RCE504_R1_S14</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0015"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S014_S14_M9P_CS_RCE504_R1_S14_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="ec5efb1b16afa84090f15080ad304316" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S014_S14_M9P_CS_RCE504_R1_S14_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="6e0422a2d00c8bbef46edbb0cc0c4e30" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0016" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S015_S15_M9P_CS_RCE567_R1_S15</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0016"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S015_S15_M9P_CS_RCE567_R1_S15_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="68d90dd67ee25f3d925cb963f3f32a0a" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S015_S15_M9P_CS_RCE567_R1_S15_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="c2d8c2f517c613dce88c4e1f59ec6c7e" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0017" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S025_S25_M9M_CS_MG1655_R2_S25</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0017"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S025_S25_M9M_CS_MG1655_R2_S25_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="7524600bcc413d3d60b0108a16bcb7ec" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S025_S25_M9M_CS_MG1655_R2_S25_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="2b6a31a9b59955a8782eeb0ae2948350" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0018" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S026_S26_M9M_CS_RCE504_R2_S26</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0018"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S026_S26_M9M_CS_RCE504_R2_S26_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="4437185601a253aa76d8976fabe83e57" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S026_S26_M9M_CS_RCE504_R2_S26_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="b5ce67327d7b35b40cc1e993787bd3bd" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0019" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S027_S27_M9M_CS_RCE567_R2_S27</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0019"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S027_S27_M9M_CS_RCE567_R2_S27_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="53415d6550e5026b593970ecfa838fb4" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S027_S27_M9M_CS_RCE567_R2_S27_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="ebae5367ec5855e58f2bd96753303834" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0020" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_RCe504_R1_Exp_S2</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0020"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_RCe504_R1_Exp_S2_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="97aea1379ca3a226a880357820615736" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_RCe504_R1_Exp_S2_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="ad136d274055c5b052da9d9c929419b5" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0021" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_RCe504_R2_Exp_S7</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0021"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_RCe504_R2_Exp_S7_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="1469e1091aacef24fc0351933a106b56" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_RCe504_R2_Exp_S7_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="72c021db44abfe58632d4e19f36f4e5b" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0022" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_RCe504_R3_Exp_S12</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0022"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_RCe504_R3_Exp_S12_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="b7b40732c8361192ea622d37f2399f72" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_RCe504_R3_Exp_S12_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="462788948a2dd5bbd8d09bbc162e5750" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0023" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_RCe567_R1_Exp_S3</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0023"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_RCe567_R1_Exp_S3_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="2ef2dfcccfdf9f0c4b486f60546ac3d1" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_RCe567_R1_Exp_S3_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="cb6a87b7369271bcd2237a0439255205" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0024" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_RCe567_R2_Exp_S8</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0024"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_RCe567_R2_Exp_S8_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="c61ada9b141b5632c1f182530fc2710b" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_RCe567_R2_Exp_S8_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="0afe0bfde7cb185b2d7f60439120b8b9" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0025" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_RCe567_R3_Exp_S13</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0025"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_RCe567_R3_Exp_S13_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dbb1a33540b3fd82d7193a55ccb6b903" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_RCe567_R3_Exp_S13_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dfbdd2c141aca39ec408ba1a9fe3ee56" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0026" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_RCe504_R1_Exp_S2</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0026"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_RCe504_R1_Exp_S2_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="228e1de31bc1514c33911b983d0ea5a6" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_RCe504_R1_Exp_S2_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dd2e20d46c56527375134f502bc0bd52" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0027" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_RCe504_R2_Exp_S7</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0027"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_RCe504_R2_Exp_S7_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="58753a89b20515773100d0b20789c0a5" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_RCe504_R2_Exp_S7_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="3a5d184d6c070eed231fe8c6394e2fe1" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0028" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_RCe504_R3_Exp_S12</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0028"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_RCe504_R3_Exp_S12_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="2a3bce7c37bdccbe36a2d4cecbaef3bc" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_RCe504_R3_Exp_S12_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e9b04798ce66d8e13d590f940eca9a17" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0029" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_RCe567_R1_Exp_S3</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0029"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_RCe567_R1_Exp_S3_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e9f993b2dd7ac459d83f39576a874998" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_RCe567_R1_Exp_S3_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="36249a03fef321784acfd4f0178c12c5" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0030" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_RCe567_R2_Exp_S8</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0030"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_RCe567_R2_Exp_S8_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="73c6de10751c73c1333ad4b064090a7a" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_RCe567_R2_Exp_S8_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="65007735ea7c21585beac14ac54445d9" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0031" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_RCe567_R3_Exp_S13</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0031"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_RCe567_R3_Exp_S13_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="50609f76c0ea3097011a692b2c09d765" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_RCe567_R3_Exp_S13_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="2c6219933eaa4edb96e861c2ed0951b4" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0032" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_JD1181_R1_Exp_S4</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0032"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_JD1181_R1_Exp_S4_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="67f91bbc2b587e0bd5aaf6255175d1fa" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_JD1181_R1_Exp_S4_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="fe27f6d73bc211384cf258d5a6467fe2" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0033" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_JD1181_R2_Exp_S9</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0033"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_JD1181_R2_Exp_S9_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="fd22e00838901123f80675a0215f262c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_JD1181_R2_Exp_S9_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="9cd2d0673a2a2d2016f07b9e3f1f15ad" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0034" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_JD1181_R3_Exp_S14</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0034"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_JD1181_R3_Exp_S14_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="19405ba53cfceab03d305678efc9f47f" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_JD1181_R3_Exp_S14_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="c35cb95b1aa663c3dd1879b6dab54dcc" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0035" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_JD1203_R1_Exp_S5</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0035"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_JD1203_R1_Exp_S5_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="8ae31deed58dd4ce79d7f28e8ea0c496" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_JD1203_R1_Exp_S5_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="a2fe5b40ba7e44a9e7ca6ffc4ced8936" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0036" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_JD1203_R2_Exp_S10</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0036"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_JD1203_R2_Exp_S10_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="74ffc752fba70339cccde0e258293243" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_JD1203_R2_Exp_S10_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="c5c452975ed1a36c540d87c60dd68209" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0037" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_JD1203_R3_Exp_S15</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0037"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_JD1203_R3_Exp_S15_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="11b466a91b87e4a317e7d46628a3cd38" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_JD1203_R3_Exp_S15_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="006d4ed8062475f560ffea1614d704d6" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0038" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_JD1181_R1_Exp_S4</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0038"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_JD1181_R1_Exp_S4_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="bf7a8ae915e7b3e892ebf480bf36e301" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_JD1181_R1_Exp_S4_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="9e80877030090631d4d5c6dfb1127514" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0039" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_JD1181_R2_Exp_S9</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0039"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_JD1181_R2_Exp_S9_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e81df3478d48274ad9bccf21c59f167c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_JD1181_R2_Exp_S9_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="80719af62867be33ebc3a32a3482999e" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0040" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_JD1181_R3_Exp_S14</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0040"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_JD1181_R3_Exp_S14_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="9a43b3d1c40531ce423a5115d762bb9e" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_JD1181_R3_Exp_S14_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e116c021a92c0536ad0e7b15171b9fba" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0041" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_JD1203_R1_Exp_S5</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0041"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_JD1203_R1_Exp_S5_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="37fef612f9855f0d4af12075e1b4b48c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_JD1203_R1_Exp_S5_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dbfbedd9b423f7d044dcd775d1a4f2a3" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0042" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_JD1203_R2_Exp_S10</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0042"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_JD1203_R2_Exp_S10_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dc482c763de9d7f80aa67b7364f337b4" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_JD1203_R2_Exp_S10_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dba6673191dc1d6141faf0c320e4676f" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0043" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_JD1203_R3_Exp_S15</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0043"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_JD1203_R3_Exp_S15_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="1e61dc5ad85417080eae8c4a2c4703f0" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_JD1203_R3_Exp_S15_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dbaeb0170fc43caa5f7210672dd319d0" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0044" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_MG1655_R1_Exp_S1</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0044"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_MG1655_R1_Exp_S1_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dfe5dceb203fc2624cb026a08e855e22" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_MG1655_R1_Exp_S1_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="8b87edba37602365ada6c37b8de71157" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0045" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_MG1655_R2_Exp_S6</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0045"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_MG1655_R2_Exp_S6_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="0b68d02f096f8d3c9a12b407c16c2a85" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_MG1655_R2_Exp_S6_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="a9f949bffb4fbb1f532b2437746f4c69" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0046" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T17_DNA_MG1655_R3_Exp_S11</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0046"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T17_DNA_MG1655_R3_Exp_S11_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="b595b4c4afed6e7fb291b3412ec798fa" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T17_DNA_MG1655_R3_Exp_S11_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="988320a6114ae51a80d64ab0a6f7000c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0047" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_MG1655_R1_Exp_S1</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0047"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_MG1655_R1_Exp_S1_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e73e55a966c6d9af7912015402114907" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_MG1655_R1_Exp_S1_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="37910626287bd91bd465c8d776d2ee49" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0048" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_MG1655_R2_Exp_S6</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0048"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_MG1655_R2_Exp_S6_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="da66cef1746a29bd659d7adb4e15582c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_MG1655_R2_Exp_S6_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="dc1a524f7fa1de37f1a8746aff48d850" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0049" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_DNA_MG1655_R3_Exp_S11</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0049"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_DNA_MG1655_R3_Exp_S11_L001_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d390cceca761db331d6902aebb724c8c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_DNA_MG1655_R3_Exp_S11_L001_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="410660a6356e99628c7586e5a79c9a7b" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0050" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S002_S2_M9T_BE_RCE504_R1_S2</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0050"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S002_S2_M9T_BE_RCE504_R1_S2_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="87cc313b2fc4f8c91f21173c081546df" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S002_S2_M9T_BE_RCE504_R1_S2_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d86df1948ca526063432ef9677cdf3fd" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0051" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S003_S3_M9T_BE_RCE567_R1_S3</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0051"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S003_S3_M9T_BE_RCE567_R1_S3_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="6065b83da0c5f256030125c09d564ef2" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S003_S3_M9T_BE_RCE567_R1_S3_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="bfd19baa377294ed620688c2a753a873" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0052" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S008_S8_M9T_BE_RCE504_R2_S8</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0052"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S008_S8_M9T_BE_RCE504_R2_S8_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="10c7d83f9492a30c4c0b1782ee77f2d8" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S008_S8_M9T_BE_RCE504_R2_S8_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="55a502a053705386ae833021d1e33513" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0053" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S009_S9_M9T_BE_RCE567_R2_S9</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0053"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S009_S9_M9T_BE_RCE567_R2_S9_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e4c297dbe83247efdd37080c40573ee9" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S009_S9_M9T_BE_RCE567_R2_S9_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="ac56f2fa51a22e98253b96fca514e546" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0054" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S011_S11_M9P_CE_RCE504_R1_S11</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0054"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S011_S11_M9P_CE_RCE504_R1_S11_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="9dde60c9b1bcff674e5495dee09744a2" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S011_S11_M9P_CE_RCE504_R1_S11_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="9d40bc8b7f69eb2b5153905da54ecd38" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0055" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S012_S12_M9P_CE_RCE567_R1_S12</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0055"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S012_S12_M9P_CE_RCE567_R1_S12_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="98365701abde2b74cb871c40b168fb46" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S012_S12_M9P_CE_RCE567_R1_S12_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="8654e05d0a053b306c0c36358f9b9fd8" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0056" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S017_S17_M9P_CE_RCE504_R2_S17</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0056"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S017_S17_M9P_CE_RCE504_R2_S17_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="f017f51a6eb4d33cbba6d200cceb3dce" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S017_S17_M9P_CE_RCE504_R2_S17_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="72857991a0194450e569ff5ea55a1dd3" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0057" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S018_S18_M9P_CE_RCE567_R2_S18</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0057"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S018_S18_M9P_CE_RCE567_R2_S18_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="128368d49ccef812b74ff5d1dfceaec3" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S018_S18_M9P_CE_RCE567_R2_S18_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="fa6ba224a41cc3147fa6e33aa070d019" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0058" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S020_S20_M9M_CE_RCE504_R1_S20</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0058"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S020_S20_M9M_CE_RCE504_R1_S20_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="0f97e3d947388f71ac2d3dd4c149bfce" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S020_S20_M9M_CE_RCE504_R1_S20_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="812505d6cdf74fe693fc5dc9c48d8584" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0059" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S021_S21_M9M_CE_RCE567_R1_S21</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0059"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S021_S21_M9M_CE_RCE567_R1_S21_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="09d2e04b0d7bbd9d17550fd1ce7f40ac" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S021_S21_M9M_CE_RCE567_R1_S21_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d920c3b0bf359b9932c51e784756c8d3" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0060" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S023_S23_M9M_CE_RCE504_R2_S23</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0060"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S023_S23_M9M_CE_RCE504_R2_S23_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="8520e0065beb95ac8ef24de624b7656e" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S023_S23_M9M_CE_RCE504_R2_S23_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="053d5565fbc7f24b9133690000c67f5e" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0061" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S024_S24_M9M_CE_RCE567_R2_S24</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0061"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S024_S24_M9M_CE_RCE567_R2_S24_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="aa311845fb1fa90868e4a50cfdaec316" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S024_S24_M9M_CE_RCE567_R2_S24_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="0feb59e8b7f726e9d10f08500be8336e" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0062" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S001_S1_M9T_BE_MG1655_R1_S1</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0062"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S001_S1_M9T_BE_MG1655_R1_S1_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="3e59c685be5bd1b2466e10c658e21532" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S001_S1_M9T_BE_MG1655_R1_S1_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="1d6acad22be4d328023d93c955333479" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0063" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S007_S7_M9T_BE_MG1655_R2_S7</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0063"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S007_S7_M9T_BE_MG1655_R2_S7_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="905e7bd76db7a51f44757a349fe0c116" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S007_S7_M9T_BE_MG1655_R2_S7_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="2ef580994b8ebf90490a1d78461e76fd" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0064" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S010_S10_M9P_CE_MG1655_R1_S10</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0064"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S010_S10_M9P_CE_MG1655_R1_S10_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="fbc76f8fbf58e27c1e7d59945b06d7a2" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S010_S10_M9P_CE_MG1655_R1_S10_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="6837e5729932008a02661af3ff098e5c" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0065" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S016_S16_M9P_CE_MG1655_R2_S16</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0065"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S016_S16_M9P_CE_MG1655_R2_S16_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="c0f63234549c23912faab9f89f52b907" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S016_S16_M9P_CE_MG1655_R2_S16_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e69aaf771d500e5bef775cf9516cb7af" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0066" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S019_S19_M9M_CE_MG1655_R1_S19</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0066"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S019_S19_M9M_CE_MG1655_R1_S19_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="c6f2e7dfe4e482c2a448bac925cb8c78" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S019_S19_M9M_CE_MG1655_R1_S19_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="4e217abd03037bbdd251f5a6161ef98d" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0067" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>S022_S22_M9M_CE_MG1655_R2_S22</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0067"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="S022_S22_M9M_CE_MG1655_R2_S22_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="6949683201e4e0334fccc1b6e6fe03d0" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="S022_S22_M9M_CE_MG1655_R2_S22_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="0aec58107bd5399f0216b23ecb439573" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0068" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_MG1655_R1_Exp_S21</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0068"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_MG1655_R1_Exp_S21_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="80f5be57e6641fd1335485af15e63f21" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_MG1655_R1_Exp_S21_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="e77368d103d526eb8728dc5d21dff356" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0069" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_MG1655_R2_Exp_S24</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0069"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_MG1655_R2_Exp_S24_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="5b3ef09c0a0e40b3a989f3f5a505f281" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_MG1655_R2_Exp_S24_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="a3f7fa0936131a56c94c3b58cad9f251" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0070" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_MG1655_R3_Exp_S27</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0070"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_MG1655_R3_Exp_S27_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="b0647a9a4094693f3dab9a193251d9a9" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_MG1655_R3_Exp_S27_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d2afa1c87bf37a6ebed389bca2ce0ad6" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0071" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_RCe504_R1_Exp_S22</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0071"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_RCe504_R1_Exp_S22_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="112a25ff1b5e4dbb34391f31968814d9" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_RCe504_R1_Exp_S22_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="086937f3581e800a2e1253c505fab5ac" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0072" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_RCe504_R2_Exp_S25</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0072"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_RCe504_R2_Exp_S25_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="8c27daa1372927e70f56d49f1a5b6fb6" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_RCe504_R2_Exp_S25_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="3811f99ab25513ddd556b10a87957b8b" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0073" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_RCe504_R3_Exp_S28</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0073"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_RCe504_R3_Exp_S28_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="0f981b3ebf65fae1ded3d3f0ceb372da" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_RCe504_R3_Exp_S28_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="200f24148d7f3acb8749612c82b33ecf" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0074" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_JD1181_R1_Exp_S23</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0074"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_JD1181_R1_Exp_S23_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="d0253300c227eab4d4d2bbd930fbdc30" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_JD1181_R1_Exp_S23_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="0e80bb77f7083be16cc14ec0482669f9" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0075" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_JD1181_R2_Exp_S26</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0075"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_JD1181_R2_Exp_S26_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="831099f82501dd4f0a2f31e2ef249a1e" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_JD1181_R2_Exp_S26_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="b0fcb1f350ccf3184648bff7090d92f2" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+  <RUN alias="florianpflug-0001_Run_0076" center_name="Okinawa Institute of Science and Technology">
+    <TITLE>T37_RNA_JD1181_R3_Exp_S29</TITLE>
+    <EXPERIMENT_REF refcenter="Okinawa Institute of Science and Technology" refname="florianpflug-0001_Experiment_0076"/>
+    <DATA_BLOCK>
+      <FILES>
+        <FILE filename="T37_RNA_JD1181_R3_Exp_S29_R1_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="ddef8f0e3e775bb6fe85b16695559625" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+        <FILE filename="T37_RNA_JD1181_R3_Exp_S29_R2_001.fastq.gz" filetype="fastq" checksum_method="MD5" checksum="5cb3314022fdddfb15d634301a6b2472" ascii_offset="!" quality_encoding="ascii" quality_scoring_system="phred"/>
+      </FILES>
+    </DATA_BLOCK>
+  </RUN>
+</RUN_SET>

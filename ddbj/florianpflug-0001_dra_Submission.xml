@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SUBMISSION alias="florianpflug-0001_Submission" center_name="Okinawa Institute of Science and Technology" submission_date="2026-11-22T08:06:29Z">
+  <CONTACTS>
+    <CONTACT name="Florian G. Pflug" inform_on_error="florian.pflug@oist.jp" inform_on_status="florian.pflug@oist.jp"/>
+  </CONTACTS>
+  <ACTIONS>
+    <ACTION>
+      <ADD source="florianpflug-0001_Experiment.xml" schema="experiment"/>
+    </ACTION>
+    <ACTION>
+      <ADD source="florianpflug-0001_Run.xml" schema="run"/>
+    </ACTION>
+    <ACTION>
+      <HOLD HoldUntilDate="2027-12-31+09:00"/>
+    </ACTION>
+  </ACTIONS>
+</SUBMISSION>
