@@ -2,7 +2,7 @@
 
 Analysis code, processed data, figures and tables for the manuscript
 
-> *Quantifying replication dynamics and physiological changes in bacteria with ectopic origins*
+> Pflug et al., *Quantifying replication dynamics and physiological changes in bacteria with ectopic origins*
 
 The study measures DNA replication in *E. coli* MG1655 and the ectopic-origin
 mutants JD1181 (*+oriX*), JD1203 (*+oriX -tus*), RCe504 (*+oriZ*) and RCe567
@@ -13,7 +13,9 @@ velocities and replication stalls are inferred with
 The R notebooks in `notebooks/` read the pipeline output in `data/` and produce
 every figure and table in the manuscript.
 
-Raw sequencing data: DDBJ BioProject **PRJDB46240** (runs DRR1293222–DRR1293297).
+The raw MFA-seq and RNA-seq data has been deposited into DDBJ BioProject PRJDB46240,
+runs DRR1293222–DRR1293297. *This project will be made public upon publication of the
+manuscript.* Processed versions of this data are located in `data/results/`, see below.
 
 ## Repository layout
 
