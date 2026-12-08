@@ -2,7 +2,7 @@
 
 Analysis code, processed data, figures and tables for the manuscript
 
-> Pflug et al., *Quantifying replication dynamics and physiological changes in bacteria with ectopic origins*
+> [Pflug et al., *Quantifying replication dynamics and physiological changes in bacteria with ectopic origins*](https://www.biorxiv.org/content/10.64898/2026.12.02.770965)
 
 The study measures DNA replication in *E. coli* MG1655 and the ectopic-origin
 mutants JD1181 (*+oriX*), JD1203 (*+oriX -tus*), RCe504 (*+oriZ*) and RCe567
